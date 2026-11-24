@@ -27,6 +27,7 @@ public class MachineLearningE2eTests : E2eTestBase
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         body.TryGetProperty("isTrained", out _).Should().BeTrue();
+        body.TryGetProperty("canPredict", out _).Should().BeTrue();
     }
 
     // ── PredictPrice [Authorize] ──────────────────────────────────────────────

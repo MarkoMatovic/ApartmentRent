@@ -6,10 +6,7 @@ using Lander.src.Modules.Users.Implementation.UserImplementation;
 using LandlordApp.Tests.Infrastructure;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Webp;
-using SixLabors.ImageSharp.Metadata.Profiles.Exif;
-using SixLabors.ImageSharp.PixelFormats;
+using SkiaSharp;
 using Xunit;
 
 namespace LandlordApp.Tests.Services;
@@ -26,17 +23,8 @@ public class ProfilePictureServiceTests
     }
 
     /// <summary>A JPEG photo with a camera name and a GPS position in its EXIF data, as a data URL.</summary>
-    public static string PhotoDataUrl(int width = 800, int height = 600)
-    {
-        using var image = new Image<Rgba32>(width, height, Color.SteelBlue);
-        image.Metadata.ExifProfile = new ExifProfile();
-        image.Metadata.ExifProfile.SetValue(ExifTag.Make, "TestCam");
-        image.Metadata.ExifProfile.SetValue(ExifTag.GPSLatitudeRef, "N");
-        image.Metadata.ExifProfile.SetValue(ExifTag.GPSLatitude, new[] { new Rational(44), new Rational(49), new Rational(0) });
-        using var output = new MemoryStream();
-        image.SaveAsJpeg(output);
-        return "data:image/jpeg;base64," + Convert.ToBase64String(output.ToArray());
-    }
+    public static string PhotoDataUrl(int width = 800, int height = 600, ushort orientation = 1) =>
+        "data:image/jpeg;base64," + Convert.ToBase64String(TestImages.PhoneJpeg(width, height, orientation));
 
     private (string Path, byte[] Bytes) SingleAvatar()
     {
@@ -55,11 +43,24 @@ public class ProfilePictureServiceTests
         path.Should().MatchRegex($"^{_user:N}/[0-9a-f]{{32}}\\.webp$");
         _storage.Files.Single().Value.ContentType.Should().Be("image/webp");
 
-        Image.DetectFormat(bytes).Should().Be(WebpFormat.Instance);
-        using var stored = Image.Load(bytes);
+        var stored = TestImages.Read(bytes);
+        stored.Format.Should().Be(SKEncodedImageFormat.Webp);
         stored.Width.Should().Be(ProfilePictureService.SizePx);
         stored.Height.Should().Be(ProfilePictureService.SizePx);
-        (stored.Metadata.ExifProfile?.Values ?? []).Should().BeEmpty("the camera and the GPS position are not published");
+        TestImages.HasPhoneMetadata(bytes).Should().BeFalse("the camera and the GPS position are not published");
+    }
+
+    [Fact]
+    public async Task ResolveAsync_APhotoStoredSideways_IsSavedUpright()
+    {
+        // Left half red, right half blue, stored with "turn 90° clockwise to show": upright, red is on top.
+        await _service.ResolveAsync(_user, null, PhotoDataUrl(800, 600, orientation: 6));
+
+        var (_, bytes) = SingleAvatar();
+        var top = TestImages.PixelAt(bytes, ProfilePictureService.SizePx / 2, 10);
+        var bottom = TestImages.PixelAt(bytes, ProfilePictureService.SizePx / 2, ProfilePictureService.SizePx - 10);
+        top.Red.Should().BeGreaterThan(200); top.Blue.Should().BeLessThan(60);
+        bottom.Blue.Should().BeGreaterThan(200); bottom.Red.Should().BeLessThan(60);
     }
 
     [Fact]
@@ -99,10 +100,7 @@ public class ProfilePictureServiceTests
     [Fact]
     public async Task ResolveAsync_ATiffPassedOffAsPng_IsRefused_BecauseOnlyTheAcceptedFormatsAreDecoded()
     {
-        using var image = new Image<Rgba32>(50, 50, Color.Red);
-        using var tiff = new MemoryStream();
-        image.Save(tiff, new SixLabors.ImageSharp.Formats.Tiff.TiffEncoder());
-        var disguised = "data:image/png;base64," + Convert.ToBase64String(tiff.ToArray());
+        var disguised = "data:image/png;base64," + Convert.ToBase64String(TestImages.Tiff());
 
         var act = () => _service.ResolveAsync(_user, null, disguised);
 
@@ -120,7 +118,10 @@ public class ProfilePictureServiceTests
         (await act.Should().ThrowAsync<BusinessRuleException>()).Which.Code.Should().Be(BusinessErrorCodes.ProfilePictureTooLarge);
     }
 
-    /// <summary>A PNG signature, an IHDR chunk claiming the given size and IEND: enough to identify, nothing to decode.</summary>
+    /// <summary>
+    /// A PNG claiming the given size with only a few bytes of (empty) pixel data: the decoder reads the size
+    /// from the header, so a few dozen bytes would ask for gigabytes of pixels.
+    /// </summary>
     private static byte[] PngHeaderOnly(int width, int height)
     {
         static byte[] Chunk(string type, byte[] data)
@@ -148,6 +149,7 @@ public class ProfilePictureServiceTests
         var ihdr = BigEndian(width).Concat(BigEndian(height)).Concat(new byte[] { 8, 6, 0, 0, 0 }).ToArray();
         return new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }
             .Concat(Chunk("IHDR", ihdr))
+            .Concat(Chunk("IDAT", [0x78, 0x9C, 0x03, 0x00, 0x00, 0x00, 0x00, 0x01])) // an empty zlib stream
             .Concat(Chunk("IEND", []))
             .ToArray();
     }

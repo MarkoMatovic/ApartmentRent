@@ -76,6 +76,8 @@ export interface ApartmentDto {
   isActive?: boolean;
   apartmentImages?: ApartmentImage[];
   isLookingForRoommate?: boolean;
+  /** A tenant who lives there is looking for a roommate; the apartment itself is not for rent. */
+  roommateSoughtByTenant?: boolean;
   averageRating?: number;
   reviewCount?: number;
   isFeatured?: boolean;
@@ -114,6 +116,12 @@ export interface GetApartmentDto {
   isImmediatelyAvailable: boolean;
   apartmentImages?: ApartmentImage[];
   isLookingForRoommate?: boolean;
+  /** Who to write to about the room: the landlord, or the tenant who is looking. */
+  roommateSoughtByUserId?: number | null;
+  roommateSoughtByName?: string | null;
+  /** A tenant who lives there is looking, not the landlord. */
+  roommateSoughtByTenant?: boolean;
+  roommateSoughtUntil?: string | null;
   contactPhone?: string;
   landlordId?: number;
   landlordName?: string;
@@ -137,6 +145,8 @@ export interface ApartmentFilters {
   isPetFriendly?: boolean;
   isSmokingAllowed?: boolean;
   isImmediatelyAvailable?: boolean;
+  /** Only listings where a roommate is wanted. */
+  isLookingForRoommate?: boolean;
   availableFrom?: string;
   page?: number;
   pageSize?: number;

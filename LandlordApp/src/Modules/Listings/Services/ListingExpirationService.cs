@@ -95,6 +95,8 @@ public sealed class ListingExpirationService
         }
 
         // ── 2. Deactivate expired listings ──────────────────────────────────────
+        // The landlord's "roommate wanted" notice comes down with the listing; a tenant's stays, because it
+        // does not depend on the listing being published (see RoommatePost).
         int deactivated = await _db.Apartments
             .IgnoreQueryFilters()
             .Where(a =>
@@ -104,6 +106,12 @@ public sealed class ListingExpirationService
                 a.ListingExpiresAt.Value <= now)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(a => a.IsActive, false)
+                .SetProperty(a => a.IsLookingForRoommate,
+                    a => a.RoommateSoughtByUserId != null && a.RoommateSoughtByUserId != a.LandlordId && a.IsLookingForRoommate)
+                .SetProperty(a => a.RoommateSoughtByUserId,
+                    a => a.RoommateSoughtByUserId != null && a.RoommateSoughtByUserId != a.LandlordId && a.IsLookingForRoommate
+                        ? a.RoommateSoughtByUserId
+                        : (int?)null)
                 .SetProperty(a => a.ModifiedDate, now));
 
         if (deactivated > 0)
@@ -118,7 +126,9 @@ public sealed class ListingExpirationService
                 !a.IsDeleted &&
                 !a.IsActive &&
                 a.ListingExpiresAt.HasValue &&
-                a.ListingExpiresAt.Value <= graceDeadline)
+                a.ListingExpiresAt.Value <= graceDeadline &&
+                // A tenant's roommate post keeps the apartment public; it is not removed under them.
+                !(a.IsLookingForRoommate && a.RoommateSoughtByUserId != null && a.RoommateSoughtByUserId != a.LandlordId))
             .ExecuteUpdateAsync(s => s
                 .SetProperty(a => a.IsDeleted, true)
                 .SetProperty(a => a.ModifiedDate, now));

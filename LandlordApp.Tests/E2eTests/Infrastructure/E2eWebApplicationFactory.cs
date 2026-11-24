@@ -38,6 +38,8 @@ public class E2eWebApplicationFactory : WebApplicationFactory<Program>
     public Mock<IGeocodingService> MockGeocoding { get; } = new();
     /// <summary>File storage in memory, so tests never write into the API's wwwroot or a real blob account.</summary>
     public InMemoryFileStorage Storage { get; } = new();
+    /// <summary>Stands in for the semantic search model, which would download 120 MB.</summary>
+    public FakeTextEmbedder Embedder { get; } = new();
 
     public E2eWebApplicationFactory(string connectionString)
     {
@@ -71,6 +73,10 @@ public class E2eWebApplicationFactory : WebApplicationFactory<Program>
                 ["Redis:Configuration"]                    = "",   // skip Redis
                 ["Security:MaxFailedLoginAttempts"]        = "5",
                 ["Security:LockoutMinutes"]                = "15",
+                // Never download the real semantic search model in tests
+                ["SemanticSearch:Enabled"]                 = "false",
+                // The price model is written here, not into the local data folder of whoever runs the tests
+                ["ML:ModelBasePath"]                       = Path.Combine(Path.GetTempPath(), "turentaj-e2e-price-model", Guid.NewGuid().ToString("N")),
             }));
 
         builder.ConfigureServices(services =>
@@ -84,6 +90,9 @@ public class E2eWebApplicationFactory : WebApplicationFactory<Program>
 
             services.RemoveAll<IGeocodingService>();
             services.AddScoped<IGeocodingService>(_ => MockGeocoding.Object);
+
+            services.RemoveAll<Lander.src.Modules.MachineLearning.Embeddings.ITextEmbedder>();
+            services.AddSingleton<Lander.src.Modules.MachineLearning.Embeddings.ITextEmbedder>(Embedder);
 
             services.RemoveAll<IReviewFavoriteService>();
             services.AddScoped<IReviewFavoriteService>(_ => MockReviews.Object);
@@ -110,6 +119,7 @@ public class E2eWebApplicationFactory : WebApplicationFactory<Program>
         MockReviews.Reset();
         MockGeocoding.Reset();
         Storage.Reset();
+        Embedder.Reset();
         SetupDefaultGrpcMockBehavior();
     }
 

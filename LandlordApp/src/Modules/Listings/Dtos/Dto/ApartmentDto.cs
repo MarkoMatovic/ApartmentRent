@@ -16,14 +16,13 @@ public class ApartmentDto
     public bool? IsFurnished { get; set; }
     public bool IsImmediatelyAvailable { get; set; }
     public bool IsLookingForRoommate { get; set; }
+    /// <summary>A tenant who lives there is looking for a roommate; the apartment itself is not for rent.</summary>
+    public bool RoommateSoughtByTenant { get; set; }
     public bool IsFeatured { get; set; }
     public DateTime? FeaturedUntil { get; set; }
     public List<ApartmentImageDto>? ApartmentImages { get; set; }
     public decimal? AverageRating { get; set; }
     public int ReviewCount { get; set; }
-    
-    // .NET 10 Feature: Vector Search support
-    public string? DescriptionEmbedding { get; set; }
 }
 public class GetApartmentDto
 {
@@ -57,6 +56,14 @@ public class GetApartmentDto
     public int? MaximumStayMonths { get; set; }
     public bool IsImmediatelyAvailable { get; set; }
     public bool IsLookingForRoommate { get; set; }
+    /// <summary>Who to write to about the room: the landlord, or the tenant who is looking.</summary>
+    public int? RoommateSoughtByUserId { get; set; }
+    public string? RoommateSoughtByName { get; set; }
+    /// <summary>True when a tenant who lives there is looking, not the landlord.</summary>
+    public bool RoommateSoughtByTenant { get; set; }
+    public DateTime? RoommateSoughtUntil { get; set; }
+    /// <summary>False for a tenant's roommate post in a rented apartment whose listing is not published.</summary>
+    public bool IsActive { get; set; }
     public string? ContactPhone { get; set; }
     public bool IsFeatured { get; set; }
     public DateTime? FeaturedUntil { get; set; }

@@ -1,7 +1,6 @@
 using Lander.src.Common;
 using Lander.src.Modules.Listings.Dtos.Dto;
 using Lander.src.Modules.Listings.Dtos.InputDto;
-using Lander.src.Modules.MachineLearning.Services;
 
 namespace Lander.src.Modules.Listings.Interfaces;
 
@@ -20,5 +19,4 @@ public interface IApartmentQueryService
     Task<List<ApartmentDto>> GetApartmentsByLandlordIdAsync(int landlordId);
 
     // Used by the ML vector-search pipeline
-    Task<List<ApartmentDto>> GetAllApartmentsForSemanticSearchAsync();
 }

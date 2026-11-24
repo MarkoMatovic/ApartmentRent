@@ -6,12 +6,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Jpeg;
-using SixLabors.ImageSharp.Formats.Png;
-using SixLabors.ImageSharp.Formats.Webp;
-using SixLabors.ImageSharp.Metadata.Profiles.Exif;
-using SixLabors.ImageSharp.Processing;
 
 namespace Lander.src.Modules.Listings.Controllers;
 
@@ -98,38 +92,28 @@ public class ImageUploadController : ControllerBase
             string saveExtension;
             try
             {
+                // Decoded upright and re-encoded: none of the original metadata (EXIF with GPS, XMP) is kept.
                 using var img = await SafeImageDecoding.LoadAsync(file.OpenReadStream());
-                // Strip all EXIF, XMP, IPTC metadata
-                img.Metadata.ExifProfile = null;
-                img.Metadata.XmpProfile = null;
-                img.Metadata.IptcProfile = null;
 
                 // Downscale if wider/taller than 2000px while keeping aspect ratio
                 const int MaxDimension = 2000;
-                if (img.Width > MaxDimension || img.Height > MaxDimension)
-                    img.Mutate(x => x.Resize(new ResizeOptions
-                    {
-                        Mode = ResizeMode.Max,
-                        Size = new SixLabors.ImageSharp.Size(MaxDimension, MaxDimension)
-                    }));
+                using var sized = ImageProcessing.Fit(img, MaxDimension, MaxDimension);
 
-                using var ms = new MemoryStream();
                 if (extension == ".png")
                 {
-                    await img.SaveAsync(ms, new PngEncoder());
+                    processedBytes = ImageProcessing.Png(sized);
                     saveExtension = ".png";
                 }
                 else
                 {
                     // Convert everything else to WebP (smaller & widely supported)
-                    await img.SaveAsync(ms, new WebpEncoder { Quality = 85 });
+                    processedBytes = ImageProcessing.Webp(sized, 85);
                     saveExtension = ".webp";
                 }
-                processedBytes = ms.ToArray();
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "ImageSharp processing failed for {File}; rejecting upload.", file.FileName);
+                _logger.LogWarning(ex, "Image processing failed for {File}; rejecting upload.", file.FileName);
                 return BadRequest($"File '{Path.GetFileName(file.FileName)}' could not be processed as a valid image.");
             }
 
@@ -145,7 +129,7 @@ public class ImageUploadController : ControllerBase
 
          
             string? thumbnailUrl = null;
-            var thumbBytes = await ImageThumbnailFactory.TryBuildWebpThumbnailAsync(processedBytes);
+            var thumbBytes = ImageThumbnailFactory.TryBuildWebpThumbnail(processedBytes);
             if (thumbBytes is not null)
             {
                 var thumbPath = ImageThumbnailFactory.DeriveThumbnailKey(blobPath);

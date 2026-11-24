@@ -58,6 +58,21 @@ export const refreshAccessToken = (): Promise<string> => {
   return refreshInFlight;
 };
 
+/**
+ * The access token, renewed first when it has less than `minValiditySeconds` left. For callers that are
+ * not axios requests, such as the SignalR connection renewing its sign-in. Falls back to the current token
+ * when renewing fails (the caller then sees the server's answer).
+ */
+export const getFreshAccessToken = async (minValiditySeconds: number): Promise<string | null> => {
+  const token = getAccessToken();
+  if (!token || !isTokenExpiringSoon(token, minValiditySeconds)) return token;
+  try {
+    return await refreshAccessToken();
+  } catch {
+    return getAccessToken();
+  }
+};
+
 // Request interceptor — attaches token and proactively refreshes if expiring soon
 apiClient.interceptors.request.use(
   async (config) => {

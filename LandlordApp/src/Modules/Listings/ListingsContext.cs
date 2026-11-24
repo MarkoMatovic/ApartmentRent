@@ -156,6 +156,8 @@ public class ListingsContext : DbContext, IUnitOfWork
 
             // Listing expiration columns
             entity.Property(e => e.ListingExpiresAt).HasColumnType("datetime2");
+            entity.Property(e => e.DescriptionVector).HasColumnType("varbinary(max)");
+            entity.Property(e => e.EmbeddingModel).HasMaxLength(64);
             entity.Property(e => e.ReminderSentAt).HasColumnType("datetime2");
             // The expiration background-service queries by ListingExpiresAt on every tick — needs an index.
             entity.HasIndex(e => e.ListingExpiresAt)

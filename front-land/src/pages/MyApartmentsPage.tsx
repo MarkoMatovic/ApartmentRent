@@ -22,9 +22,12 @@ const MyApartmentsPage: React.FC = () => {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, isLookingForRoommate }: { id: number; isLookingForRoommate: boolean }) =>
-      apartmentsApi.update(id, { isLookingForRoommate }),
+      apartmentsApi.setRoommateWanted(id, isLookingForRoommate),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['myApartments'] });
+      // The public listing and the search show the notice too.
+      queryClient.invalidateQueries({ queryKey: ['apartments'] });
+      queryClient.invalidateQueries({ queryKey: ['apartment'] });
     },
   });
 

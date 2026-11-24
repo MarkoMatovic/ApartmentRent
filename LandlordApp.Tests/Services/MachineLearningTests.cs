@@ -10,6 +10,9 @@ using Lander.src.Modules.MachineLearning.Dtos;
 using Lander.src.Modules.Listings.Models;
 using Lander.src.Modules.Roommates.Models;
 using Lander.src.Modules.Roommates.Interfaces;
+using Lander.src.Modules.Listings.Helpers;
+using Lander.src.Modules.MachineLearning.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace LandlordApp.Tests.Services;
 
@@ -68,86 +71,191 @@ public class MachineLearningTests : IDisposable
             Directory.Delete(_testTempDir, true);
     }
 
-    // Helper: creates a valid Apartment with all required non-nullable fields
-    private static Apartment MakeApartment(int id, decimal rent, int? size, bool isActive = true) =>
-        new Apartment
-        {
-            ApartmentId      = id,
-            Title            = $"Apt {id}",
-            Address          = $"Ulica {id}",
-            Rent             = rent,
-            SizeSquareMeters = size,
-            IsActive         = isActive,
-            ListingType      = ListingType.Rent,
-            ApartmentType    = ApartmentType.Studio
-        };
+    private PricePredictionService Service(string? modelDir = null) => new(
+        _listingsContext,
+        new PriceModelStore(Config(modelDir ?? Path.Combine(_testTempDir, "model")), NullLogger<PriceModelStore>.Instance),
+        NullLogger<PricePredictionService>.Instance);
 
-    // ─── Price Prediction (Success & Training) ───────────────────────────────
+    private static IConfiguration Config(string modelDir) =>
+        new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["ML:ModelBasePath"] = modelDir }).Build();
+
+    private static int _nextId;
+
+    private Apartment Rental(decimal rent, int size, string city = "Beograd", bool furnished = false,
+        ListingType type = ListingType.Rent, bool active = true)
+    {
+        var id = Interlocked.Increment(ref _nextId);
+        var apartment = new Apartment
+        {
+            ApartmentId = id,
+            Title = $"Stan {id}",
+            Address = $"Ulica {id}",
+            City = city,
+            Rent = rent,
+            SizeSquareMeters = size,
+            NumberOfRooms = 2,
+            IsActive = active,
+            ListingType = type,
+            ApartmentType = ApartmentType.TwoRoom,
+            Features = ApartmentFeaturesHelper.Serialize(furnished, false, false, false, false, false, false, false),
+        };
+        _listingsContext.Apartments.Add(apartment);
+        return apartment;
+    }
+
+    // ─── Estimate from similar listings (while there is little data) ──────────
 
     [Fact]
-    public async Task TrainModelAsync_SufficientData_ShouldGenerateMetricsAndModel()
+    public async Task Estimate_UsesTheRentPerSquareMetreOfTheSameCity_WithTheMiddleHalfAsTheRange()
     {
-        var service = new PricePredictionService(_listingsContext, _mockEnvironment.Object, _mockConfiguration.Object);
-        for (int i = 1; i <= 12; i++)
-            _listingsContext.Apartments.Add(MakeApartment(i, 500 + (i * 50), 30 + i));
+        // Belgrade: 8, 9, 10, 11, 12 €/m²; Novi Sad is much dearer and must not count.
+        foreach (var perM2 in new[] { 8, 9, 10, 11, 12 }) Rental(perM2 * 50, 50, "Beograd");
+        foreach (var perM2 in new[] { 30, 30, 30, 30, 30 }) Rental(perM2 * 50, 50, "Novi Sad");
         await _listingsContext.SaveChangesAsync();
+
+        var result = await Service().PredictPriceAsync(new PricePredictionRequestDto { SizeSquareMeters = 60, City = "beograd" });
+
+        result.Method.Should().Be(PriceEstimateMethods.Comparables);
+        result.SameCity.Should().BeTrue();
+        result.BasedOnCount.Should().Be(5);
+        result.PredictedPrice.Should().Be(600m);   // 10 €/m² × 60
+        result.PriceLow.Should().Be(540m);         // 9 €/m² × 60
+        result.PriceHigh.Should().Be(660m);        // 11 €/m² × 60
+    }
+
+    [Fact]
+    public async Task Estimate_RecognisesTheCityWithOrWithoutDiacritics()
+    {
+        foreach (var _ in Enumerable.Range(0, 5)) Rental(400, 40, "Niš");
+        await _listingsContext.SaveChangesAsync();
+
+        var result = await Service().PredictPriceAsync(new PricePredictionRequestDto { SizeSquareMeters = 40, City = " NIS " });
+
+        result.SameCity.Should().BeTrue();
+        result.PredictedPrice.Should().Be(400m);
+    }
+
+    [Fact]
+    public async Task Estimate_ForACityWithFewListings_UsesAllCities_AndSaysSo()
+    {
+        foreach (var _ in Enumerable.Range(0, 5)) Rental(500, 50, "Beograd");
+        Rental(2000, 50, "Kragujevac");
+        await _listingsContext.SaveChangesAsync();
+
+        var result = await Service().PredictPriceAsync(new PricePredictionRequestDto { SizeSquareMeters = 50, City = "Kragujevac" });
+
+        result.Method.Should().Be(PriceEstimateMethods.Comparables);
+        result.SameCity.Should().BeFalse();
+        result.BasedOnCount.Should().Be(6);
+    }
+
+    [Fact]
+    public async Task Estimate_LeavesOutSalesUnpublishedAndImplausiblySmallListings()
+    {
+        foreach (var _ in Enumerable.Range(0, 4)) Rental(500, 50);
+        Rental(150_000, 50, type: ListingType.Sale);
+        Rental(500, 50, active: false);
+        Rental(500, 3);
+        await _listingsContext.SaveChangesAsync();
+        var service = Service();
+
+        var result = await service.PredictPriceAsync(new PricePredictionRequestDto { SizeSquareMeters = 50, City = "Beograd" });
+
+        result.Method.Should().Be(PriceEstimateMethods.Unavailable, "only 4 real rentals remain");
+        (await service.CanPredictAsync()).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Estimate_WithoutTheSize_IsNotGuessed()
+    {
+        foreach (var _ in Enumerable.Range(0, 5)) Rental(500, 50);
+        await _listingsContext.SaveChangesAsync();
+
+        var result = await Service().PredictPriceAsync(new PricePredictionRequestDto { City = "Beograd" });
+
+        result.Method.Should().Be(PriceEstimateMethods.Unavailable);
+        result.PredictedPrice.Should().Be(0);
+    }
+
+    // ─── The model (only with enough data, and only when it predicts well) ─────
+
+    [Fact]
+    public async Task Training_WithFewListings_DoesNotTrainOrFail_AndEstimatesStayOnSimilarListings()
+    {
+        foreach (var _ in Enumerable.Range(0, 20)) Rental(500, 50);
+        await _listingsContext.SaveChangesAsync();
+        var service = Service();
 
         var metrics = await service.TrainModelAsync();
 
-        metrics.Should().NotBeNull();
-        metrics.TrainingSampleCount.Should().Be(12);
-        service.IsModelTrained().Should().BeTrue();
-
-        var metricsPath = Path.Combine(_testTempDir, "MLModels", "price-prediction-metrics.json");
-        File.Exists(metricsPath).Should().BeTrue();
+        metrics.TrainingSampleCount.Should().Be(20);
+        metrics.ModelInUse.Should().BeFalse();
+        service.IsModelTrained().Should().BeFalse();
+        (await service.CanPredictAsync()).Should().BeTrue();
+        (await service.PredictPriceAsync(new PricePredictionRequestDto { SizeSquareMeters = 50 })).Method
+            .Should().Be(PriceEstimateMethods.Comparables);
     }
 
     [Fact]
-    public async Task PredictPriceAsync_TrainedModel_ShouldReturnSuccessMessage()
+    public async Task TrainingData_ReadsTheEquipmentFromTheFeaturesColumn()
     {
-        var service = new PricePredictionService(_listingsContext, _mockEnvironment.Object, _mockConfiguration.Object);
-        // Use varied data so the model can fit meaningfully
-        for (int i = 1; i <= 12; i++)
-            _listingsContext.Apartments.Add(MakeApartment(i, 500 + (i * 50m), 30 + i));
+        Rental(500, 50, furnished: true);
+        Rental(400, 50, furnished: false);
         await _listingsContext.SaveChangesAsync();
-        await service.TrainModelAsync();
 
-        var request = new PricePredictionRequestDto { SizeSquareMeters = 55, City = "Beograd" };
-        var result = await service.PredictPriceAsync(request);
+        var data = await Service().LoadTrainingDataAsync();
 
-        // Model is trained; message should confirm success regardless of numeric accuracy
-        result.Message.Should().Be("Price prediction successful");
-        result.PredictedPrice.Should().BeGreaterThanOrEqualTo(0);
+        data.Select(d => d.IsFurnished).Should().BeEquivalentTo(new[] { 1f, 0f });
     }
 
     [Fact]
-    public async Task GetModelMetricsAsync_Empty_ShouldReturnZeroedMetrics()
+    public async Task Model_WithEnoughGoodData_IsUsed_LearnsTheEquipment_AndIsKeptForTheNextStart()
     {
-        var service = new PricePredictionService(_listingsContext, _mockEnvironment.Object, _mockConfiguration.Object);
-        var metrics = await service.GetModelMetricsAsync();
-        metrics.RSquared.Should().Be(0);
+        // Rent follows size, and a furnished flat costs 150 € more: a pattern a model can learn.
+        var random = new Random(7);
+        for (var i = 0; i < PricePredictionService.MinSamplesForModel + 40; i++)
+        {
+            var size = random.Next(30, 100);
+            var furnished = i % 2 == 0;
+            Rental(size * 10 + (furnished ? 150 : 0) + random.Next(-15, 16), size, i % 3 == 0 ? "Novi Sad" : "Beograd", furnished);
+        }
+        await _listingsContext.SaveChangesAsync();
+        var modelDir = Path.Combine(_testTempDir, "shared-model");
+        var service = Service(modelDir);
+
+        var metrics = await service.TrainModelAsync();
+
+        metrics.ModelInUse.Should().BeTrue();
+        metrics.RSquared.Should().BeGreaterThan(PricePredictionService.MinModelRSquared);
+
+        // A new process (new store) finds the saved model.
+        var afterRestart = Service(modelDir);
+        afterRestart.IsModelTrained().Should().BeTrue();
+        var plain = await afterRestart.PredictPriceAsync(new PricePredictionRequestDto { SizeSquareMeters = 60, City = "Beograd", IsFurnished = false });
+        var furnishedFlat = await afterRestart.PredictPriceAsync(new PricePredictionRequestDto { SizeSquareMeters = 60, City = "Beograd", IsFurnished = true });
+
+        plain.Method.Should().Be(PriceEstimateMethods.Model);
+        furnishedFlat.PredictedPrice.Should().BeGreaterThan(plain.PredictedPrice + 50, "furnishing is learned now");
+        plain.PriceLow.Should().BeLessThan(plain.PredictedPrice);
+        plain.PriceHigh.Should().BeGreaterThan(plain.PredictedPrice);
+    }
+
+    [Fact]
+    public async Task GetModelMetricsAsync_BeforeAnyTraining_ReturnsEmptyMetrics()
+    {
+        var metrics = await Service().GetModelMetricsAsync();
+
         metrics.TrainingSampleCount.Should().Be(0);
+        metrics.ModelInUse.Should().BeFalse();
     }
 
-    // ─── Price Prediction (Error Scenarios) ──────────────────────────────────
-
-    [Fact]
-    public async Task PredictPriceAsync_ModelNotTrained_ShouldReturnGracefulMessage()
+    [Theory]
+    [InlineData(new[] { 10.0 }, 0.5, 10.0)]
+    [InlineData(new[] { 8.0, 9.0, 10.0, 11.0, 12.0 }, 0.25, 9.0)]
+    [InlineData(new[] { 1.0, 2.0 }, 0.5, 1.5)]
+    public void Percentile_InterpolatesBetweenSortedValues(double[] sorted, double p, double expected)
     {
-        var service = new PricePredictionService(_listingsContext, _mockEnvironment.Object, _mockConfiguration.Object);
-        var result = await service.PredictPriceAsync(new PricePredictionRequestDto());
-        result.Message.Should().Contain("Model not trained yet");
-    }
-
-    [Fact]
-    public async Task TrainModelAsync_InsufficientData_ShouldThrow()
-    {
-        var service = new PricePredictionService(_listingsContext, _mockEnvironment.Object, _mockConfiguration.Object);
-        _listingsContext.Apartments.Add(MakeApartment(1, 100, 10));
-        await _listingsContext.SaveChangesAsync();
-
-        var act = async () => await service.TrainModelAsync();
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        PricePredictionService.Percentile(sorted, p).Should().BeApproximately(expected, 1e-9);
     }
 
     // ─── Roommate Matching ────────────────────────────────────────────────────
@@ -194,5 +302,68 @@ public class MachineLearningTests : IDisposable
         var matches = await service.GetMatchesForUserAsync(1);
 
         matches.Select(m => m.RoommateId).Should().BeEquivalentTo(new[] { 3, 4 });
+    }
+
+    [Fact]
+    public async Task Matching_ScoresEveryCandidate_SoTheBestIsFoundAmongMany()
+    {
+        var service = new RoommateMatchingService(_roommatesContext, _usersContext);
+        _roommatesContext.Roommates.Add(new Roommate { UserId = 1, RoommateId = 1, IsActive = true, Lifestyle = "quiet", Cleanliness = "veryClean", SmokingAllowed = false, PetFriendly = false });
+        for (var i = 2; i <= 80; i++)
+            _roommatesContext.Roommates.Add(new Roommate { UserId = i, RoommateId = i, IsActive = true, Lifestyle = "social", Cleanliness = "moderate", SmokingAllowed = true, PetFriendly = true });
+        // The one ideal match is the oldest profile: an arbitrary first 50 would have missed it.
+        _roommatesContext.Roommates.Add(new Roommate { UserId = 999, RoommateId = 999, IsActive = true, Lifestyle = "quiet", Cleanliness = "veryClean", SmokingAllowed = false, PetFriendly = false, CreatedDate = new DateTime(2020, 1, 1) });
+        _usersContext.Users.Add(new Lander.src.Modules.Users.Domain.Aggregates.RolesAggregate.User { UserId = 999, FirstName = "Ana", LastName = "A", Email = "ana@test.com", Password = "hash" });
+        await _roommatesContext.SaveChangesAsync();
+        await _usersContext.SaveChangesAsync();
+
+        var matches = await service.GetMatchesForUserAsync(1, topN: 3);
+
+        matches.First().RoommateId.Should().Be(999);
+    }
+
+    [Theory]
+    [InlineData("Beograd", "Novi Sad", 0f)]
+    [InlineData("Beograd", "beograd", 1f)]
+    [InlineData("Niš", "Nis", 1f)]
+    [InlineData("Beograd", "Beograd, Vračar", 0.7f)]
+    public void Location_ComparesPlacesNotLetters(string a, string b, float expected)
+    {
+        RoommateMatchingService.LocationSimilarity(a, b).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("veryClean", "veryClean", 1f)]
+    [InlineData("veryClean", "clean", 0.5f)]
+    [InlineData("veryClean", "moderate", 0f)]
+    public void Cleanliness_IsAScaleOfSteps(string a, string b, float expected)
+    {
+        RoommateMatchingService.CleanlinessSimilarity(a, b).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("quiet", "quiet", 1f)]
+    [InlineData("quiet", "mixed", 0.6f)]
+    [InlineData("quiet", "social", 0f)]
+    public void Lifestyle_MixedGetsAlongWithBoth(string a, string b, float expected)
+    {
+        RoommateMatchingService.LifestyleSimilarity(a, b).Should().Be(expected);
+    }
+
+    [Fact]
+    public async Task TheSameProfession_NeverLowersTheScore()
+    {
+        var service = new RoommateMatchingService(_roommatesContext, _usersContext);
+        _roommatesContext.Roommates.AddRange(
+            new Roommate { UserId = 1, RoommateId = 1, IsActive = true, Lifestyle = "quiet" },
+            new Roommate { UserId = 2, RoommateId = 2, IsActive = true, Lifestyle = "quiet" },
+            new Roommate { UserId = 3, RoommateId = 3, IsActive = true, Lifestyle = "quiet", Profession = "Student" },
+            new Roommate { UserId = 4, RoommateId = 4, IsActive = true, Lifestyle = "quiet", Profession = "Student" });
+        await _roommatesContext.SaveChangesAsync();
+
+        var withoutProfession = await service.CalculateMatchScoreAsync(1, 2);
+        var sameProfession = await service.CalculateMatchScoreAsync(3, 4);
+
+        sameProfession.Should().BeGreaterThanOrEqualTo(withoutProfession);
     }
 }

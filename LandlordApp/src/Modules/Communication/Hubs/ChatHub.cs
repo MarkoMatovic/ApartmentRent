@@ -1,3 +1,4 @@
+using Lander.src.Infrastructure.Services;
 using Lander.src.Modules.Communication.Dtos.Dto;
 using Lander.src.Modules.Communication.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -16,18 +17,59 @@ public class ChatHub : Hub
 {
     private readonly IMessageService _messageService;
     private readonly IDistributedCache _cache;
+    private readonly IPresenceTracker _presence;
 
     private const int MessageRateLimitPerMinute = 30;
     private const int MaxMessageLength = 4000;
+    private const string WatchedUserKey = "presence:watched";
 
-    public ChatHub(IMessageService messageService, IDistributedCache cache)
+    public ChatHub(IMessageService messageService, IDistributedCache cache, IPresenceTracker presence)
     {
         _messageService = messageService;
         _cache = cache;
+        _presence = presence;
     }
 
     /// <summary>The group the bell's notifications are sent to (the user id).</summary>
     public static string NotificationGroup(int userId) => userId.ToString();
+
+    /// <summary>The connections that have a conversation with this user open and show their status.</summary>
+    public static string PresenceGroup(int userId) => $"presence_{userId}";
+
+    /// <summary>
+    /// The chat opened a conversation with <paramref name="otherUserId"/>: returns whether that person is
+    /// online and, from now on, pushes "PresenceChanged" to this connection when it changes. One person is
+    /// watched per connection; opening another conversation stops watching the previous one. Somebody who
+    /// blocked the caller is never shown as online.
+    /// </summary>
+    public async Task<bool> WatchPresence(int otherUserId)
+    {
+        var callerId = GetCurrentUserId();
+
+        if (Context.Items.TryGetValue(WatchedUserKey, out var previous) && previous is int previousId)
+        {
+            if (previousId == otherUserId) return _presence.IsOnline(otherUserId);
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, PresenceGroup(previousId));
+            Context.Items.Remove(WatchedUserKey);
+        }
+
+        if (otherUserId == callerId || await _messageService.IsUserBlockedAsync(otherUserId, callerId))
+            return false;
+
+        await Groups.AddToGroupAsync(Context.ConnectionId, PresenceGroup(otherUserId));
+        Context.Items[WatchedUserKey] = otherUserId;
+        return _presence.IsOnline(otherUserId);
+    }
+
+    /// <summary>The chat closed the conversation (or the page): stop pushing that person's status.</summary>
+    public async Task UnwatchPresence()
+    {
+        if (Context.Items.TryGetValue(WatchedUserKey, out var previous) && previous is int previousId)
+        {
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, PresenceGroup(previousId));
+            Context.Items.Remove(WatchedUserKey);
+        }
+    }
 
     /// <summary>
     /// Puts every new connection into its owner's chat room and notification group right away (the user id

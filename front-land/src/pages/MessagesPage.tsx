@@ -6,7 +6,9 @@ import {
     CircularProgress,
     Alert,
     Snackbar,
+    Button,
 } from '@mui/material';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getApiErrorMessage } from '../shared/utils/apiError';
@@ -261,6 +263,8 @@ const MessagesPage: React.FC = () => {
                         xs={12}
                         md={4}
                         sx={{
+                            // On a phone the list and the open conversation take turns on the screen.
+                            display: { xs: selectedConversationId ? 'none' : 'block', md: 'block' },
                             borderRight: { md: 1 },
                             borderColor: 'divider',
                             overflow: 'auto',
@@ -297,7 +301,7 @@ const MessagesPage: React.FC = () => {
                         xs={12}
                         md={8}
                         sx={{
-                            display: 'flex',
+                            display: { xs: selectedConversationId ? 'flex' : 'none', md: 'flex' },
                             flexDirection: 'column',
                             height: '100%',
                             bgcolor: 'background.default',
@@ -305,6 +309,11 @@ const MessagesPage: React.FC = () => {
                     >
                         {selectedConversationId ? (
                             <>
+                                <Box sx={{ display: { xs: 'block', md: 'none' }, px: 1, py: 0.5, borderBottom: 1, borderColor: 'divider' }}>
+                                    <Button startIcon={<ArrowBackIcon />} onClick={() => setSelectedConversationId(null)}>
+                                        {t('chat:backToConversations')}
+                                    </Button>
+                                </Box>
                                 {messagesLoading ? (
                                     <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flexGrow: 1 }}>
                                         <CircularProgress />

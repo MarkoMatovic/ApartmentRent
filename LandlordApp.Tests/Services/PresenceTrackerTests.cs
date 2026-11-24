@@ -60,6 +60,21 @@ public class PresenceTrackerTests
     }
 
     [Fact]
+    public void Coming_online_and_going_offline_are_announced_once_not_per_tab()
+    {
+        var changes = new List<(int UserId, bool Online)>();
+        _tracker.PresenceChanged += (userId, online) => changes.Add((userId, online));
+
+        _tracker.Connected(1, "tab-a");
+        _tracker.Connected(1, "tab-b");
+        _tracker.Disconnected("tab-a");
+        _tracker.Disconnected("tab-b");
+        _tracker.Disconnected("tab-b");
+
+        changes.Should().Equal((1, true), (1, false));
+    }
+
+    [Fact]
     public void A_connection_reported_twice_counts_once()
     {
         _tracker.Connected(1, "a");

@@ -37,7 +37,7 @@ public class NotificationHubTests
 
         var cache = new MemoryDistributedCache(
             Microsoft.Extensions.Options.Options.Create(new MemoryDistributedCacheOptions()));
-        _hub = new ChatHub(new Mock<IMessageService>().Object, cache)
+        _hub = new ChatHub(new Mock<IMessageService>().Object, cache, new Lander.src.Infrastructure.Services.PresenceTracker())
         {
             Clients = _mockClients.Object,
             Groups  = _mockGroups.Object,

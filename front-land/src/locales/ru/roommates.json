@@ -208,5 +208,11 @@
   "matchesFound_other": "Найдено {{count}} подходящих соседей",
   "preferencesFactor": "Предпочтения {{percent}}%",
   "locationFactor": "Локация {{percent}}%",
-  "refreshMatches": "Обновить подборку"
+  "refreshMatches": "Обновить подборку",
+  "interestedInApartment": "Показаны только те, кого интересует эта квартира.",
+  "showEveryone": "Показать всех",
+  "roomsOfferedTitle": "Свободные места в квартирах",
+  "roomsOfferedHint": "Люди, которые уже живут в квартире и ищут соседа.",
+  "roomsOfferedByTenant": "Жилец ищет соседа",
+  "roomsOfferedByLandlord": "Арендодатель ищет соседа"
 }

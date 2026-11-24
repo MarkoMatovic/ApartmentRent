@@ -32,7 +32,7 @@ const signedIn = (over: Partial<User> = {}): User => ({
   userId: 7, userGuid: 'g', firstName: 'Marko', lastName: 'Matovic', email: 'm@test.com', isActive: true, tokenBalance: 3, ...over,
 });
 
-const renderHeader = () => render(<MemoryRouter><Header /></MemoryRouter>);
+const renderHeader = (path = '/') => render(<MemoryRouter initialEntries={[path]}><Header /></MemoryRouter>);
 
 beforeEach(() => {
   session.user = null;
@@ -108,6 +108,76 @@ describe('Header - the main navigation', () => {
 
     expect(navButton('pairing:pageTitle')).not.toHaveTextContent(/\d/);
     expect(navButton('chat:chat')).not.toHaveTextContent(/\d/);
+  });
+});
+
+describe('Header - the page the user is on', () => {
+  it('marks the tab of the current page, also on a page under it', () => {
+    session.user = signedIn();
+
+    renderHeader('/chat');
+
+    expect(screen.getByRole('button', { name: /chat:chat/ })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: /pairing:pageTitle/ })).not.toHaveAttribute('aria-current');
+  });
+
+  it('marks "my roommate" there, not "roommates"', () => {
+    session.user = signedIn();
+
+    renderHeader('/my-roommate');
+
+    expect(screen.getByRole('button', { name: /pairing:pageTitle/ })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: /^roommates$/ })).not.toHaveAttribute('aria-current');
+  });
+});
+
+describe('Header - the "more" menu', () => {
+  const openMenu = async () => {
+    const { fireEvent } = await import('@testing-library/react');
+    fireEvent.click(screen.getByLabelText('common:moreOptions'));
+  };
+
+  it('shows the sections closed, and a section opens on click', async () => {
+    session.user = signedIn();
+    renderHeader();
+    await openMenu();
+
+    expect(screen.getByText('common:menuGroupRenting')).toBeInTheDocument();
+    expect(screen.getByText('common:menuGroupSearching')).toBeInTheDocument();
+    expect(screen.getByText('common:menuGroupAccount')).toBeInTheDocument();
+    expect(screen.queryByText('myApartments')).not.toBeInTheDocument();
+
+    const { fireEvent } = await import('@testing-library/react');
+    fireEvent.click(screen.getByText('common:menuGroupRenting'));
+
+    expect(screen.getByText('myApartments')).toBeInTheDocument();
+    expect(screen.queryByText('myApplications')).not.toBeInTheDocument();
+  });
+
+  it('opens on the section of the current page', async () => {
+    session.user = signedIn();
+    renderHeader('/saved-searches');
+    await openMenu();
+
+    expect(screen.getByText('savedSearches:title')).toBeInTheDocument();
+    expect(screen.queryByText('myApartments')).not.toBeInTheDocument();
+  });
+
+  it('says in advance that personal analytics needs Premium, and not once the user has it', async () => {
+    const { fireEvent } = await import('@testing-library/react');
+    session.user = signedIn();
+    const { unmount } = renderHeader();
+    await openMenu();
+    fireEvent.click(screen.getByText('common:menuGroupAccount'));
+    expect(screen.getByText('common:personalAnalytics').closest('li')).toHaveTextContent('Premium');
+    unmount();
+
+    session.user = signedIn({ hasPersonalAnalytics: true });
+    renderHeader();
+    await openMenu();
+    fireEvent.click(screen.getByText('common:menuGroupAccount'));
+    expect(screen.getByText('common:personalAnalytics').closest('li')).not.toHaveTextContent('Premium');
+    expect(screen.queryByText('premium:upgradeToPremium')).not.toBeInTheDocument();
   });
 });
 

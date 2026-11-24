@@ -7,6 +7,7 @@
   "send": "Send",
   "online": "Online",
   "offline": "Offline - messages will be sent when reconnected",
+  "personOffline": "Offline",
   "newMessage": "New Message",
   "conversations": "Conversations",
   "noConversations": "No conversations yet",
@@ -115,5 +116,6 @@
   "leftGroup": "You left the shared chat",
   "groupOpenFailed": "Could not open the shared chat",
   "groupEmpty": "No messages in this chat yet",
-  "groupSenderYou": "You"
+  "groupSenderYou": "You",
+  "backToConversations": "Back to conversations"
 }

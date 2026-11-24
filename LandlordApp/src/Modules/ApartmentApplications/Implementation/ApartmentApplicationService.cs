@@ -125,7 +125,8 @@ public class ApartmentApplicationService : IApartmentApplicationService
 
         // Check if apartment exists
         var apartment = await _apartmentService.GetApartmentByIdAsync(apartmentId);
-        if (apartment == null)
+        // A tenant's roommate post is public while the listing is not, but the apartment is not for rent then.
+        if (apartment == null || !apartment.IsActive)
             throw new ArgumentException("Apartment not found");
 
         var application = new ApartmentApplication

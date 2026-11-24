@@ -27,6 +27,9 @@ public class ApartmentFilterDto
     public bool? HasBalcony { get; set; }
     [FromQuery(Name = "isImmediatelyAvailable")]
     public bool? IsImmediatelyAvailable { get; set; }
+    /// <summary>Only listings where a roommate is wanted.</summary>
+    [FromQuery(Name = "isLookingForRoommate")]
+    public bool? IsLookingForRoommate { get; set; }
     [FromQuery(Name = "availableFrom")]
     public DateOnly? AvailableFrom { get; set; }
     [FromQuery(Name = "page")]

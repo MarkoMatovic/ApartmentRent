@@ -10,7 +10,6 @@ using Lander.src.Modules.Listings.Controllers;
 using Lander.src.Modules.Listings.Dtos.Dto;
 using Lander.src.Modules.Listings.Dtos.InputDto;
 using Lander.src.Modules.Listings.Interfaces;
-using Lander.src.Modules.MachineLearning.Services;
 using Lander.src.Common;
 
 namespace LandlordApp.Tests.Controllers;
@@ -38,9 +37,7 @@ public class ApartmentsControllerTests
             It.IsAny<string?>(), It.IsAny<string?>()))
             .Returns(Task.CompletedTask);
 
-        _controller = new ApartmentsController(
-            _mockApartmentService.Object,
-            new SimpleEmbeddingService());
+        _controller = new ApartmentsController(_mockApartmentService.Object);
 
         _controller.ControllerContext = MakeAuthContext(1, Guid.NewGuid(), withOutputCache: true);
     }

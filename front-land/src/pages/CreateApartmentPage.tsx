@@ -48,6 +48,7 @@ import {
     useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { showImageFallback } from '../shared/utils/imageFallback';
 
 /** Shows listing credit balance and a link to buy more if credits are low. */
 const ListingCreditsInfo: React.FC = () => {
@@ -129,9 +130,7 @@ const SortableImageItem: React.FC<SortableImageItemProps> = ({ url, index, onRem
                     image={url}
                     alt={`Apartment image ${index + 1}`}
                     sx={{ objectFit: 'cover' }}
-                    onError={(e: any) => {
-                        e.target.src = 'https://via.placeholder.com/400x300?text=Image+Not+Found';
-                    }}
+                    onError={showImageFallback}
                 />
                 <CardActions>
                     <IconButton

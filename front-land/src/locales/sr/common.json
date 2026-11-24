@@ -93,5 +93,8 @@
   "footerCopyright": "Sva prava zadržana.",
   "footerDisclaimer": "TuRentaj je oglasna platforma i <strong>ne vrši posredovanje</strong> u prometu i zakupu nepokretnosti (Zakon o posredovanju, Sl. gl. RS 95/2013). Kontakt:",
   "tokensBuyTooltip": "Tokeni — klikni za kupovinu",
-  "moreOptions": "Više opcija"
+  "moreOptions": "Više opcija",
+  "menuGroupRenting": "Izdajem stan",
+  "menuGroupSearching": "Tražim smeštaj",
+  "menuGroupAccount": "Nalog i plaćanje"
 }

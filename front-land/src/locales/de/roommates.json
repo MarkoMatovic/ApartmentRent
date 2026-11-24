@@ -205,5 +205,11 @@
   "matchesFound_other": "{{count}} passende Mitbewohner gefunden",
   "preferencesFactor": "Präferenzen {{percent}}%",
   "locationFactor": "Standort {{percent}}%",
-  "refreshMatches": "Treffer aktualisieren"
+  "refreshMatches": "Treffer aktualisieren",
+  "interestedInApartment": "Es werden nur Personen angezeigt, die sich für diese Wohnung interessieren.",
+  "showEveryone": "Alle anzeigen",
+  "roomsOfferedTitle": "Freie Zimmer in Wohnungen",
+  "roomsOfferedHint": "Menschen, die bereits in einer Wohnung leben und einen Mitbewohner suchen.",
+  "roomsOfferedByTenant": "Mieter sucht Mitbewohner",
+  "roomsOfferedByLandlord": "Vermieter sucht Mitbewohner"
 }

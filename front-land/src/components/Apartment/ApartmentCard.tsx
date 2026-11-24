@@ -26,6 +26,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ApartmentDto, ApartmentImage } from '../../shared/types/apartment';
 import StarRating from '../Review/StarRating';
+import { roommateBadgeSx } from './roommateBadge';
 
 interface ApartmentCardProps {
   apartment: ApartmentDto & {
@@ -150,22 +151,9 @@ const ApartmentCard: React.FC<ApartmentCardProps> = ({ apartment, isOwner = fals
           >
             <Chip
               icon={<PeopleIcon />}
-              label={t('apartments:lookingForRoommate', { defaultValue: 'Looking for Roommate' })}
+              label={t(apartment.roommateSoughtByTenant ? 'apartments:roommatePostChip' : 'apartments:lookingForRoommate')}
               size="small"
-              sx={{
-                bgcolor: 'success.main',
-                color: 'white',
-                fontWeight: 600,
-                animation: 'blink 2s ease-in-out infinite',
-                '@keyframes blink': {
-                  '0%, 100%': {
-                    opacity: 1,
-                  },
-                  '50%': {
-                    opacity: 0.6,
-                  },
-                },
-              }}
+              sx={roommateBadgeSx}
             />
           </Box>
         )}
@@ -268,7 +256,7 @@ const ApartmentCard: React.FC<ApartmentCardProps> = ({ apartment, isOwner = fals
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                   <Typography variant="body2" fontWeight={apartment.isLookingForRoommate ? 'bold' : 'normal'}
                     color={apartment.isLookingForRoommate ? 'success.main' : 'text.secondary'}>
-                    🙋 {apartment.isLookingForRoommate ? 'Traži cimera — AKTIVAN' : 'Traži cimera'}
+                    🙋 {t(apartment.isLookingForRoommate ? 'apartments:roommateChipActive' : 'apartments:roommateChipInactive')}
                   </Typography>
                 </Box>
               }

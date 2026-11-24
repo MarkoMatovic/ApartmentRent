@@ -2,9 +2,6 @@ using System.Text.RegularExpressions;
 using Lander.src.Common.Exceptions;
 using Lander.src.Common.Validation;
 using Lander.src.Infrastructure.FileStorage;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Webp;
-using SixLabors.ImageSharp.Processing;
 
 namespace Lander.src.Modules.Users.Implementation.UserImplementation;
 
@@ -97,22 +94,13 @@ public sealed class ProfilePictureService : IProfilePictureService
         byte[] webp;
         try
         {
+            // Decoded upright and re-encoded: photos from phones carry the place they were taken (GPS) and the
+            // camera in their metadata, and none of it is published.
             using var image = SafeImageDecoding.Load(bytes);
-            // Photos from phones carry the place they were taken (GPS) and the camera: none of it is published.
-            image.Metadata.ExifProfile = null;
-            image.Metadata.XmpProfile = null;
-            image.Metadata.IptcProfile = null;
-            image.Mutate(x => x.AutoOrient().Resize(new ResizeOptions
-            {
-                Mode = ResizeMode.Crop,
-                Size = new Size(SizePx, SizePx),
-            }));
-
-            using var output = new MemoryStream();
-            await image.SaveAsync(output, new WebpEncoder { Quality = 80 }, ct);
-            webp = output.ToArray();
+            using var square = ImageProcessing.Fill(image, SizePx, SizePx);
+            webp = ImageProcessing.Webp(square, 80);
         }
-        catch (Exception ex) when (ex is UnknownImageFormatException or InvalidImageContentException or ImageFormatException)
+        catch (Exception ex) when (ex is UnsupportedImageException or InvalidImageException)
         {
             throw new BusinessRuleException(BusinessErrorCodes.InvalidProfilePicture);
         }

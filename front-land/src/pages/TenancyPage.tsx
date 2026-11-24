@@ -15,6 +15,7 @@ import { useAuth } from '../shared/context/AuthContext';
 import BillCard from '../components/Bills/BillCard';
 import BillFormDialog from '../components/Bills/BillFormDialog';
 import TenancyFormDialog from '../components/Bills/TenancyFormDialog';
+import TenancyRoommateWanted from '../components/Bills/TenancyRoommateWanted';
 import { useBillActions } from '../components/Bills/useBillActions';
 
 const PAGE_SIZE = 20;
@@ -144,6 +145,10 @@ const TenancyPage: React.FC = () => {
           ))}
         </List>
       </Paper>
+
+      {active && (tenancy.isLandlord || iAmTenant) && (
+        <TenancyRoommateWanted apartmentId={tenancy.apartmentId} isLandlord={tenancy.isLandlord} members={current} />
+      )}
 
       <Typography variant="h6" fontWeight={700} sx={{ mb: 1.5 }}>{t('bills:history')}</Typography>
       {billsQuery.isLoading ? (

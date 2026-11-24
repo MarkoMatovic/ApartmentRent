@@ -12,20 +12,9 @@ export interface PricePredictionRequest {
     hasElevator: boolean;
 }
 
-export interface PricePredictionResponse {
-    predictedPrice: number;
-    confidence?: number;
-    modelVersion?: string;
-}
-
-// Model Metrics Types
-export interface ModelMetrics {
-    rSquared: number;
-    meanAbsoluteError: number;
-    rootMeanSquaredError: number;
-    trainedDate?: string;
-    sampleCount?: number;
-}
+// The response and metrics match the API; one definition, shared with the analytics API.
+export type { PricePredictionResponse, ModelMetrics } from '../types/analytics';
+import type { PricePredictionResponse, ModelMetrics } from '../types/analytics';
 
 // Roommate Matching Types (one definition, shared with the analytics API)
 export type { RoommateMatchScore } from '../types/analytics';
@@ -50,10 +39,10 @@ export const machineLearningApi = {
         return response.data;
     },
 
-    // Check if model is trained
-    isModelTrained: async (): Promise<boolean> => {
-        const response = await apiClient.get('/api/v1/ml/is-model-trained');
-        return response.data.isTrained;
+    // Whether an estimate can be made yet: from the model, or from enough similar listings
+    canPredict: async (): Promise<boolean> => {
+        const response = await apiClient.get<{ isTrained: boolean; canPredict: boolean }>('/api/v1/ml/is-model-trained');
+        return response.data.canPredict;
     },
 
     // Roommate Matching

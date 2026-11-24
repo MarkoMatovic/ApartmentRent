@@ -7,6 +7,7 @@
   "send": "Senden",
   "online": "Online",
   "offline": "Offline – Nachrichten werden zugestellt, wenn Sie verbunden sind",
+  "personOffline": "Offline",
   "newMessage": "Neue Nachricht",
   "conversations": "Unterhaltungen",
   "noConversations": "Keine Unterhaltungen",
@@ -115,5 +116,6 @@
   "leftGroup": "Sie haben den gemeinsamen Chat verlassen",
   "groupOpenFailed": "Der gemeinsame Chat konnte nicht geöffnet werden",
   "groupEmpty": "In diesem Chat gibt es noch keine Nachrichten",
-  "groupSenderYou": "Sie"
+  "groupSenderYou": "Sie",
+  "backToConversations": "Zurück zu den Unterhaltungen"
 }

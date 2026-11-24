@@ -4,8 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { messagesApi } from '../../api/messagesApi';
 import RejectionDialog from '../../components/Dialogs/RejectionDialog';
 import { parseServerDate } from '../../components/Chat/chatMessageUtils';
-import { apiBaseUrl } from '../api/client';
-import { getAccessToken } from '../api/tokenStore';
+import { apiBaseUrl, getFreshAccessToken } from '../api/client';
 import { notificationsApi, StoredNotification } from '../api/notifications';
 import { BILLS_KEY, BILLS_SUMMARY_KEY, MY_PAIRING_KEY, SHARED_APARTMENTS_KEY, TENANCIES_KEY } from '../api/queryKeys';
 import { NotificationDescriptor, isInAppRoute, parseDescriptor } from '../notifications/descriptor';
@@ -51,12 +50,19 @@ const UNREAD_POLL_CONNECTED_MS = 5 * 60_000;
 
 const hubUrl = (path: string) => apiBaseUrl + path;
 
+/** The connection renews its sign-in this long before the access token (15 minutes) runs out. */
+const SIGN_IN_RENEW_BEFORE_MS = 5 * 60_000;
+
 const buildConnection = (url: string) =>
   new signalR.HubConnectionBuilder()
     .withUrl(url, {
-      // Read from the in-memory store each time (a reconnect may come after the token was renewed).
-      accessTokenFactory: () => getAccessToken() ?? '',
+      // Asked on connecting and on every renewal: hands over a token that outlives the next renewal, getting
+      // a new one first when needed, so the renewal really extends the sign-in.
+      accessTokenFactory: async () => (await getFreshAccessToken(SIGN_IN_RENEW_BEFORE_MS / 1000 + 60)) ?? '',
     })
+    // .NET 11: the sign-in is renewed over the open connection instead of the server closing it when the
+    // token runs out. If renewing fails the server closes the connection and the reconnect below takes over.
+    .withAuthenticationRefresh({ refreshBeforeExpirationInMilliseconds: SIGN_IN_RENEW_BEFORE_MS })
     .withAutomaticReconnect()
     .build();
 

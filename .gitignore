@@ -370,3 +370,6 @@ LandlordApp/appsettings.Development.json
 # Frontend build output copied into the API for publish (generated from front-land)
 LandlordApp/wwwroot/
 .claude/launch.json
+
+# Trained price model: kept outside the deployed files (see ML:ModelBasePath), never in git
+LandlordApp/MLModels/

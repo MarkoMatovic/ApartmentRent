@@ -42,10 +42,11 @@ public static class ApiActionsV1
     public const string UpdateApartment = "update-apartment/{id}";
     public const string DeleteApartment = "delete-apartment/{id}";
     public const string ActivateApartment = "activate-apartment/{id}";
+    public const string RoommateWanted = "{id:int}/roommate-wanted";
     public const string UploadImages = "upload-images";
     public const string GetNeighbourhood = "neighbourhood/{apartmentId:int}";
     public const string SemanticSearch = "semantic-search";
-    public const string GenerateEmbeddings = "generate-embeddings";
+    public const string SemanticSearchStatus = "semantic-search/status";
     public const string MigrateImagesToBlob = "admin/migrate-images-to-blob";
     #endregion
 

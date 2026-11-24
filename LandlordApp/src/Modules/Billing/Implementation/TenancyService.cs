@@ -4,6 +4,7 @@ using Lander.src.Common.Exceptions;
 using Lander.src.Common.Validation;
 using Lander.src.Modules.Billing.Dtos;
 using Lander.src.Modules.Billing.Models;
+using Lander.src.Modules.Listings.Services;
 using Lander.src.Modules.Roommates.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -31,6 +32,7 @@ public sealed class TenancyService : ITenancyService
     private readonly IRoommatePairingService _pairings;
     private readonly BillingPeople _people;
     private readonly BillingNotifier _notifier;
+    private readonly IRoommateWantedService _roommateWanted;
     private readonly TimeProvider _time;
 
     public TenancyService(
@@ -40,6 +42,7 @@ public sealed class TenancyService : ITenancyService
         IRoommatePairingService pairings,
         BillingPeople people,
         BillingNotifier notifier,
+        IRoommateWantedService roommateWanted,
         TimeProvider time)
     {
         _db = db;
@@ -48,6 +51,7 @@ public sealed class TenancyService : ITenancyService
         _pairings = pairings;
         _people = people;
         _notifier = notifier;
+        _roommateWanted = roommateWanted;
         _time = time;
     }
 
@@ -144,6 +148,9 @@ public sealed class TenancyService : ITenancyService
             throw new BusinessRuleException(BusinessErrorCodes.TenancyAlreadyActive);
         }
 
+        // Rented: the "roommate wanted" notice has done its job.
+        if (tenantIds.Count > 0) await _roommateWanted.ClearAsync(tenancy.ApartmentId);
+
         var landlordName = await _notifier.NameOfAsync(userId);
         foreach (var tenantId in tenantIds)
             await NotifyAddedAsync(tenancy, tenantId, landlordName);
@@ -190,6 +197,9 @@ public sealed class TenancyService : ITenancyService
             throw new BusinessRuleException(BusinessErrorCodes.TenantAlreadyInTenancy);
         }
 
+        // Somebody moved in: the roommate has been found.
+        await _roommateWanted.ClearAsync(tenancy.ApartmentId);
+
         await NotifyAddedAsync(tenancy, tenantUserId, await _notifier.NameOfAsync(userId));
         return await ToDtoAsync(tenancy, userId);
     }
@@ -206,6 +216,8 @@ public sealed class TenancyService : ITenancyService
         // Unpaid parts of earlier bills stay: leaving does not cancel what is owed.
         member.LeftDate = Now;
         await _db.SaveEntitiesAsync();
+        // Whoever was looking for a roommate there no longer lives there.
+        await _roommateWanted.ClearIfSoughtByAsync(tenancy.ApartmentId, new[] { tenantUserId });
 
         var name = await _notifier.NameOfAsync(userId);
         var values = new Dictionary<string, string> { ["name"] = name, ["title"] = tenancy.ApartmentTitle };
@@ -230,6 +242,8 @@ public sealed class TenancyService : ITenancyService
         tenancy.Status = TenancyStatus.Ended;
         tenancy.EndDate = BillingCalendar.Today(_time);
         await _db.SaveEntitiesAsync();
+        await _roommateWanted.ClearIfSoughtByAsync(tenancy.ApartmentId,
+            tenancy.Members.Where(m => m.LeftDate is null).Select(m => m.UserId).ToList());
 
         var values = new Dictionary<string, string> { ["title"] = tenancy.ApartmentTitle };
         foreach (var member in tenancy.Members.Where(m => m.LeftDate is null))

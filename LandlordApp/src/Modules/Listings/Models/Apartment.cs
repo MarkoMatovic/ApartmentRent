@@ -50,6 +50,8 @@ public partial class Apartment
     public int? MaximumStayMonths { get; set; }
     public bool IsImmediatelyAvailable { get; set; } = false;
     public bool IsLookingForRoommate { get; set; } = false;
+    /// <summary>Who is looking for the roommate: the landlord, or a tenant who lives there. Messages go to them.</summary>
+    public int? RoommateSoughtByUserId { get; set; }
     public string? ContactPhone { get; set; }
     public Guid? CreatedByGuid { get; set; }
     public DateTime? CreatedDate { get; set; }
@@ -60,7 +62,10 @@ public partial class Apartment
     public virtual ICollection<Favorite> Favorites { get; set; } = new List<Favorite>();
     [System.ComponentModel.DataAnnotations.Schema.NotMapped]
     public virtual User? Landlord { get; set; }
-    public string? DescriptionEmbedding { get; set; }  
+    /// <summary>The meaning of the listing's text for semantic search (float32 values), see ApartmentEmbeddingService.</summary>
+    public byte[]? DescriptionVector { get; set; }
+    /// <summary>Which model made <see cref="DescriptionVector"/>; another model's vectors are made again.</summary>
+    public string? EmbeddingModel { get; set; }
     public bool IsDeleted { get; set; }
     public bool IsActive { get; set; }
     

@@ -48,11 +48,16 @@ public class MachineLearningController : ApiControllerBase
         return Ok(metrics);
     }
 
+    /// <summary>
+    /// <c>canPredict</c>: an estimate can be made (from the model or from enough similar listings);
+    /// <c>isTrained</c>: it comes from the trained model.
+    /// </summary>
     [HttpGet(ApiActionsV1.IsModelTrained, Name = nameof(ApiActionsV1.IsModelTrained))]
-    public ActionResult<bool> IsModelTrained()
+    public async Task<ActionResult<bool>> IsModelTrained()
     {
         var isTrained = _pricePredictionService.IsModelTrained();
-        return Ok(new { isTrained });
+        var canPredict = await _pricePredictionService.CanPredictAsync();
+        return Ok(new { isTrained, canPredict });
     }
 
     [HttpGet(ApiActionsV1.GetRoommateMatches, Name = nameof(ApiActionsV1.GetRoommateMatches))]

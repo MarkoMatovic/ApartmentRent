@@ -1,45 +1,56 @@
 {
-    "pricePredictor": {
-        "title": "Price Prediction",
-        "subtitle": "Estimate market value of apartment",
-        "city": "City",
-        "rooms": "Number of Rooms",
-        "size": "Size (m²)",
-        "apartmentType": "Apartment Type",
-        "furnished": "Furnished",
-        "balcony": "Balcony",
-        "parking": "Parking",
-        "elevator": "Elevator",
-        "predict": "Predict Price",
-        "predictedPrice": "Predicted Price",
-        "confidence": "Confidence",
-        "modelNotTrained": "Model not trained yet",
-        "error": "Error predicting price"
-    },
-    "roommateMatching": {
-        "title": "Find Roommate",
-        "subtitle": "Smart matching based on compatibility",
-        "findMatches": "Find Compatible Roommates",
-        "matchScore": "Match Score",
-        "topMatches": "Top Matches",
-        "noMatches": "No matches found",
-        "compatibility": {
-            "lifestyle": "Lifestyle",
-            "cleanliness": "Cleanliness",
-            "social": "Social",
-            "budget": "Budget"
-        }
-    },
-    "admin": {
-        "title": "ML Administration",
-        "trainModel": "Train Model",
-        "modelMetrics": "Model Metrics",
-        "rSquared": "R² Score",
-        "mae": "Mean Absolute Error",
-        "rmse": "Root Mean Squared Error",
-        "trainedDate": "Trained Date",
-        "sampleCount": "Sample Count",
-        "modelTrained": "Model trained successfully",
-        "trainingError": "Error training model"
+  "pricePredictor": {
+    "title": "Rent estimate",
+    "subtitle": "A rough monthly rent for an apartment, based on published listings",
+    "city": "City",
+    "rooms": "Number of Rooms",
+    "size": "Size (m²)",
+    "apartmentType": "Apartment Type",
+    "furnished": "Furnished",
+    "balcony": "Balcony",
+    "parking": "Parking",
+    "elevator": "Elevator",
+    "predict": "Estimate rent",
+    "predictedPrice": "Estimated rent",
+    "error": "The estimate is not working right now. Please try again.",
+    "details": "Apartment details",
+    "features": "Equipment",
+    "calculating": "Calculating...",
+    "perMonth": "per month",
+    "range": "Most likely between {{low}} and {{high}}",
+    "basisSameCity": "Based on the rent per m² of {{count}} listings in this city.",
+    "basisAllCities": "This city does not have enough listings yet, so the estimate is based on {{count}} listings from all cities.",
+    "basisModel": "Estimated by a model trained on {{count}} listings.",
+    "equipmentNote": "Equipment will be taken into account once there are enough listings for a model.",
+    "unavailable": "There are not enough listings for an estimate yet.",
+    "notAvailable": "An estimate is not possible yet: at least 5 published rental listings are needed.",
+    "readyTitle": "Ready to estimate",
+    "readyHint": "Enter the apartment details and click \"Estimate rent\"."
+  },
+  "roommateMatching": {
+    "title": "Find Roommate",
+    "subtitle": "Smart matching based on compatibility",
+    "findMatches": "Find Compatible Roommates",
+    "matchScore": "Match Score",
+    "topMatches": "Top Matches",
+    "noMatches": "No matches found",
+    "compatibility": {
+      "lifestyle": "Lifestyle",
+      "cleanliness": "Cleanliness",
+      "social": "Social",
+      "budget": "Budget"
     }
+  },
+  "admin": {
+    "title": "ML Administration",
+    "trainModel": "Train Model",
+    "modelMetrics": "Model Metrics",
+    "rSquared": "R² Score",
+    "mae": "Mean Absolute Error",
+    "rmse": "Root Mean Squared Error",
+    "trainedDate": "Trained Date",
+    "sampleCount": "Sample Count",
+    "modelTrained": "Model trained successfully",
+    "trainingError": "Error training model"
+  }
 }

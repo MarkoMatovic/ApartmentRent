@@ -7,6 +7,7 @@
   "send": "Pošalji",
   "online": "Aktivan",
   "offline": "Offline - poruke će biti poslate kad se povežeš",
+  "personOffline": "Nije na mreži",
   "newMessage": "Nova poruka",
   "conversations": "Razgovori",
   "noConversations": "Nema razgovora",
@@ -116,5 +117,6 @@
   "leftGroup": "Napustili ste zajednički razgovor",
   "groupOpenFailed": "Zajednički razgovor nije otvoren",
   "groupEmpty": "Još nema poruka u ovom razgovoru",
-  "groupSenderYou": "Vi"
+  "groupSenderYou": "Vi",
+  "backToConversations": "Nazad na razgovore"
 }

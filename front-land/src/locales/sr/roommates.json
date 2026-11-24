@@ -207,5 +207,11 @@
   "matchesFound_other": "Pronađeno {{count}} kompatibilnih cimera",
   "preferencesFactor": "Preferencije {{percent}}%",
   "locationFactor": "Lokacija {{percent}}%",
-  "refreshMatches": "Osveži poklapanja"
+  "refreshMatches": "Osveži poklapanja",
+  "interestedInApartment": "Prikazani su samo ljudi koji su naveli da ih zanima ovaj stan.",
+  "showEveryone": "Prikaži sve",
+  "roomsOfferedTitle": "Slobodna mesta u stanovima",
+  "roomsOfferedHint": "Ljudi koji već žive u stanu i traže cimera.",
+  "roomsOfferedByTenant": "Stanar traži cimera",
+  "roomsOfferedByLandlord": "Vlasnik traži cimera"
 }

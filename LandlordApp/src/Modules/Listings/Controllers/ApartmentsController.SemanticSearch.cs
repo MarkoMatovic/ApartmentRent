@@ -1,64 +1,45 @@
 using Lander.Helpers;
 using Lander.src.Modules.Listings.Dtos.Dto;
-using Lander.src.Modules.Listings.Interfaces;
-using Lander.src.Modules.MachineLearning.Services;
+using Lander.src.Modules.Listings.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using System.Text.Json;
 
 namespace Lander.src.Modules.Listings.Controllers;
 
+public sealed record SemanticSearchStatusDto(bool Available);
+
 public partial class ApartmentsController
 {
-    // Fields and Constructor moved to ApartmentsController.cs
+    /// <summary>Whether semantic search can be used now (the model is loaded), so the search box is shown.</summary>
+    [HttpGet(ApiActionsV1.SemanticSearchStatus, Name = nameof(ApiActionsV1.SemanticSearchStatus))]
+    [AllowAnonymous]
+    public ActionResult<SemanticSearchStatusDto> SemanticSearchStatus() =>
+        Ok(new SemanticSearchStatusDto(HttpContext.RequestServices.GetRequiredService<SemanticSearchService>().IsAvailable));
 
-    
+    /// <summary>
+    /// Published listings that match a description in the visitor's own words (any of the four languages),
+    /// best first. 503 while the model is not ready.
+    /// </summary>
     [HttpGet(ApiActionsV1.SemanticSearch, Name = nameof(ApiActionsV1.SemanticSearch))]
     [AllowAnonymous]
     [EnableRateLimiting("semantic-search")]
     public async Task<ActionResult<List<ApartmentDto>>> SemanticSearch(
         [FromQuery] string query,
-        [FromQuery] int topN = 10)
+        [FromQuery] string? city = null,
+        [FromQuery] decimal? maxRent = null,
+        [FromQuery] int topN = 12,
+        CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(query))
             return BadRequest(new { error = "Query cannot be empty" });
+        if (query.Length > 300)
+            return BadRequest(new { error = "Query is too long" });
 
-        // Clamp topN — an unbounded value lets a caller force a huge sort/serialize.
-        topN = Math.Clamp(topN, 1, 50);
-
-        var queryEmbedding = _embeddingService.GenerateEmbedding(query);
-        
-        var apartments = await _apartmentService.GetAllApartmentsForSemanticSearchAsync();
-        
-        var results = apartments
-            .Where(a => !string.IsNullOrEmpty(a.DescriptionEmbedding))
-            .Select(a => new
-            {
-                Apartment = a,
-                Score = _embeddingService.CosineSimilarity(
-                    queryEmbedding,
-                    DeserializeEmbedding(a.DescriptionEmbedding!)
-                )
-            })
-            .OrderByDescending(x => x.Score)
-            .Take(topN)
-            .Select(x => x.Apartment)
-            .ToList();
-        
-        return Ok(results);
-    }
-    
-    [HttpPost(ApiActionsV1.GenerateEmbeddings, Name = nameof(ApiActionsV1.GenerateEmbeddings))]
-    [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> GenerateEmbeddings()
-    {
-        var count = await _apartmentService.GenerateEmbeddingsForAllApartmentsAsync(_embeddingService);
-        return Ok(new { success = true, count, message = $"Generated embeddings for {count} apartments" });
-    }
-    
-    private float[] DeserializeEmbedding(string json)
-    {
-        return JsonSerializer.Deserialize<float[]>(json) ?? Array.Empty<float>();
+        var search = HttpContext.RequestServices.GetRequiredService<SemanticSearchService>();
+        var results = await search.SearchAsync(new SemanticSearchRequest(query, city, maxRent, topN), ct);
+        return results is null
+            ? StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = "Semantic search is not available yet" })
+            : Ok(results);
     }
 }

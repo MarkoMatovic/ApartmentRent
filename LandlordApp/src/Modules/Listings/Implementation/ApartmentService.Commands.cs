@@ -9,7 +9,6 @@ using Lander.src.Modules.Listings.Dtos.InputDto;
 using Lander.src.Modules.Listings.Helpers;
 using Lander.src.Modules.Listings.Models;
 using Lander.src.Modules.Listings.Services;
-using Lander.src.Modules.MachineLearning.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 
@@ -105,6 +104,8 @@ public partial class ApartmentService
             MaximumStayMonths = apartmentInputDto.MaximumStayMonths,
             IsImmediatelyAvailable = apartmentInputDto.IsImmediatelyAvailable ?? false,
             IsLookingForRoommate = apartmentInputDto.IsLookingForRoommate ?? false,
+            // The landlord put the notice up: messages about it go to them. It comes down with the listing.
+            RoommateSoughtByUserId = apartmentInputDto.IsLookingForRoommate == true ? landlordId : null,
             ContactPhone = apartmentInputDto.ContactPhone,
             IsActive = true,
             CreatedByGuid = callerGuid,
@@ -149,6 +150,8 @@ public partial class ApartmentService
                     });
         await InvalidateApartmentCachesAsync();
         _auditLog.Log("CreateApartment", "Apartment", apartment.ApartmentId, currentUserGuid);
+        var createdId = apartment.ApartmentId;
+        _scheduler.Enqueue<Lander.src.Modules.Listings.Services.ApartmentEmbeddingService>(s => s.EmbedAsync(createdId));
 
         if (apartment.IsActive)
         {
@@ -247,6 +250,7 @@ public partial class ApartmentService
             throw new NotFoundException("Apartment not found or has been deleted");
 
         await RequireOwnerAsync(apartment);
+        var textBefore = Lander.src.Modules.Listings.Services.ApartmentEmbeddingService.TextOf(apartment);
 
         // Restore NotMapped feature properties from the JSON column before applying partial updates.
         // Without this, any feature not present in updateDto would be silently reset to false.
@@ -318,9 +322,10 @@ public partial class ApartmentService
         if (updateDto.MinimumStayMonths.HasValue) apartment.MinimumStayMonths = updateDto.MinimumStayMonths.Value;
         if (updateDto.MaximumStayMonths.HasValue) apartment.MaximumStayMonths = updateDto.MaximumStayMonths.Value;
         if (updateDto.IsImmediatelyAvailable.HasValue) apartment.IsImmediatelyAvailable = updateDto.IsImmediatelyAvailable.Value;
-        if (updateDto.IsLookingForRoommate.HasValue) apartment.IsLookingForRoommate = updateDto.IsLookingForRoommate.Value;
-        if (updateDto.ContactPhone != null) apartment.ContactPhone = updateDto.ContactPhone;
         var now = _timeProvider.GetUtcNow().UtcDateTime;
+        if (updateDto.IsLookingForRoommate.HasValue)
+            Lander.src.Modules.Listings.Services.RoommateWantedService.ApplyFromLandlord(apartment, updateDto.IsLookingForRoommate.Value, apartment.LandlordId);
+        if (updateDto.ContactPhone != null) apartment.ContactPhone = updateDto.ContactPhone;
         apartment.ModifiedByGuid = callerGuid;
         apartment.ModifiedDate = now;
         if (updateDto.ImageUrls != null && updateDto.ImageUrls.Any())
@@ -349,12 +354,22 @@ public partial class ApartmentService
                 }).ToList();
             _context.ApartmentImages.AddRange(newImages);
         }
+        // The text changed: the old vector no longer says what the listing says. Until the new one is made
+        // (right after saving, or by the recurring job) the listing is left out of semantic search.
+        var textChanged = Lander.src.Modules.Listings.Services.ApartmentEmbeddingService.TextOf(apartment) != textBefore;
+        if (textChanged)
+        {
+            apartment.DescriptionVector = null;
+            apartment.EmbeddingModel = null;
+        }
         await _context.RunInTransactionAsync(async () =>
         {
             await _context.SaveEntitiesAsync();
                     });
         await InvalidateApartmentCachesAsync();
         _auditLog.Log("UpdateApartment", "Apartment", apartmentId, currentUserGuid);
+        if (textChanged)
+            _scheduler.Enqueue<Lander.src.Modules.Listings.Services.ApartmentEmbeddingService>(s => s.EmbedAsync(apartmentId));
 
         // Alert saved-search users when the rent was lowered.
         if (apartment.IsActive && apartment.Rent < oldRent)
@@ -379,26 +394,6 @@ public partial class ApartmentService
     }
 
     // .NET 10 Feature: Vector Search implementation
-    public async Task<int> GenerateEmbeddingsForAllApartmentsAsync(SimpleEmbeddingService embeddingService)
-    {
-        var apartments = await _context.Apartments
-            .IgnoreQueryFilters()
-            .ToListAsync();
-
-        int count = 0;
-        foreach (var apartment in apartments)
-        {
-            if (!string.IsNullOrWhiteSpace(apartment.Description))
-            {
-                var embedding = embeddingService.GenerateEmbedding(apartment.Description);
-                apartment.DescriptionEmbedding = System.Text.Json.JsonSerializer.Serialize(embedding);
-                count++;
-            }
-        }
-
-        await _context.SaveChangesAsync();
-        return count;
-    }
 
     // Converts a submitted image reference (an absolute URL returned by our upload endpoint, or
     // an already-relative storage key) into a safe container-relative blob key — or null if invalid.

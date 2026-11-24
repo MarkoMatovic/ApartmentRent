@@ -17,6 +17,7 @@ import {
   ListItem,
   ListItemButton,
   ListItemText,
+  ListSubheader,
   Divider,
 } from '@mui/material';
 import Chip from '@mui/material/Chip';
@@ -29,8 +30,10 @@ import {
   Analytics as AnalyticsIcon,
   Report as ReportIcon,
   Token as TokenIcon,
+  ExpandLess as ExpandLessIcon,
+  ExpandMore as ExpandMoreIcon,
 } from '@mui/icons-material';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../shared/context/AuthContext';
 import { useTheme as useThemeContext } from '../../shared/context/ThemeContext';
@@ -41,9 +44,16 @@ import LanguageSwitcher from './LanguageSwitcher';
 import UserAvatar from './UserAvatar';
 import NotificationPanel from '../Notification/NotificationPanel';
 
+type MenuGroupId = 'renting' | 'searching' | 'account';
+
+type MenuItemLink = { label: string; path: string; premium?: boolean };
+
+const isOnPath = (pathname: string, path: string) => pathname === path || pathname.startsWith(`${path}/`);
+
 const Header: React.FC = () => {
   const { t } = useTranslation(['common', 'dashboard', 'premium', 'savedSearches', 'searchRequests', 'machineLearning', 'chat', 'payments', 'pairing', 'profile', 'bills']);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { user, logout, isAuthenticated } = useAuth();
   const { mode, toggleTheme } = useThemeContext();
   const { unreadCount, unreadMessagesCount } = useNotifications();
@@ -56,8 +66,53 @@ const Header: React.FC = () => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [notificationAnchor, setNotificationAnchor] = useState<null | HTMLElement>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  // One section of the "more" menu is open at a time, so the menu stays short.
+  const [openGroup, setOpenGroup] = useState<MenuGroupId | null>(null);
+
+  const isPremium = !!(user?.hasPersonalAnalytics || user?.hasLandlordAnalytics || user?.roleName?.includes('Premium'));
+
+  // The "more" menu, grouped by what the user is doing: renting a place out, looking for one, or the account.
+  const menuGroups: Array<{ id: MenuGroupId; label: string; items: MenuItemLink[] }> = [
+    {
+      id: 'renting',
+      label: t('common:menuGroupRenting'),
+      items: [
+        { label: t('myApartments'), path: '/my-apartments' },
+        { label: t('manageAppointments'), path: '/appointments/manage' },
+        { label: t('myAvailability'), path: '/appointments/availability' },
+        { label: t('receivedApplications'), path: '/applications/received' },
+        { label: t('machineLearning:pricePredictor.title'), path: '/price-predictor' },
+      ],
+    },
+    {
+      id: 'searching',
+      label: t('common:menuGroupSearching'),
+      items: [
+        { label: t('myAppointments'), path: '/appointments/my' },
+        { label: t('myApplications'), path: '/applications/sent' },
+        { label: t('savedSearches:title'), path: '/saved-searches' },
+        { label: t('searchRequests:title'), path: '/search-requests' },
+        { label: t('roommates:matches', { defaultValue: 'Roommate Matches' }), path: '/roommates/matches' },
+      ],
+    },
+    {
+      id: 'account',
+      label: t('common:menuGroupAccount'),
+      items: [
+        // Marked before the click, so the user is not surprised by the upgrade screen on the page.
+        { label: t('common:personalAnalytics'), path: '/analytics/roommate', premium: !user?.hasPersonalAnalytics },
+        { label: t('payments:btnSubscriptions'), path: '/moje-pretplate' },
+        { label: t('payments:historyTitle'), path: '/istorija-placanja' },
+      ],
+    },
+  ];
+
+  const premiumChip = <Chip label="Premium" size="small" color="warning" variant="outlined" sx={{ ml: 1, height: 20, fontSize: '0.65rem' }} />;
 
   const handleMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
+    // Open on the section of the page the user is on.
+    const current = menuGroups.find(g => g.items.some(item => isOnPath(pathname, item.path)));
+    if (current) setOpenGroup(current.id);
     setAnchorEl(event.currentTarget);
   };
 
@@ -130,6 +185,7 @@ const Header: React.FC = () => {
             {navItems.map((item) => {
               const badge = item.badge ?? 0;
               const showBadge = badge > 0;
+              const active = isOnPath(pathname, item.path);
               return (
                 <Box
                   key={item.path}
@@ -141,9 +197,11 @@ const Header: React.FC = () => {
                   <Button
                     color="inherit"
                     onClick={() => navigate(item.path)}
+                    aria-current={active ? 'page' : undefined}
                     sx={{
                       textTransform: 'none',
-                      fontWeight: 600,
+                      fontWeight: active ? 700 : 600,
+                      backgroundColor: active ? 'rgba(255,255,255,0.18)' : 'transparent',
                       fontSize: '0.95rem',
                       px: 2,
                       py: 1,
@@ -164,7 +222,7 @@ const Header: React.FC = () => {
                         left: '100%',
                       },
                       '&:hover': {
-                        backgroundColor: 'rgba(255,255,255,0.1)',
+                        backgroundColor: active ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.1)',
                         transform: 'translateY(-1px)',
                         boxShadow: '0 4px 8px rgba(0,0,0,0.15)',
                       },
@@ -247,46 +305,34 @@ const Header: React.FC = () => {
                 open={Boolean(anchorEl)}
                 onClose={handleMenuClose}
               >
-                <MenuItem onClick={() => { navigate('/my-apartments'); handleMenuClose(); }}>
-                  {t('myApartments')}
-                </MenuItem>
-                <MenuItem onClick={() => { navigate('/appointments/my'); handleMenuClose(); }}>
-                  {t('myAppointments')}
-                </MenuItem>
-                <MenuItem onClick={() => { navigate('/appointments/manage'); handleMenuClose(); }}>
-                  {t('manageAppointments')}
-                </MenuItem>
-                <MenuItem onClick={() => { navigate('/appointments/availability'); handleMenuClose(); }}>
-                  {t('myAvailability')}
-                </MenuItem>
-                <MenuItem onClick={() => { navigate('/applications/sent'); handleMenuClose(); }}>
-                  {t('myApplications')}
-                </MenuItem>
-                <MenuItem onClick={() => { navigate('/applications/received'); handleMenuClose(); }}>
-                  {t('receivedApplications')}
-                </MenuItem>
-                <MenuItem onClick={() => { navigate('/analytics/roommate'); handleMenuClose(); }}>
-                  {t('common:personalAnalytics')}
-                </MenuItem>
-                <MenuItem onClick={() => { navigate('/saved-searches'); handleMenuClose(); }}>
-                  {t('savedSearches:title')}
-                </MenuItem>
-                <MenuItem onClick={() => { navigate('/search-requests'); handleMenuClose(); }}>
-                  {t('searchRequests:title')}
-                </MenuItem>
-                <MenuItem onClick={() => { navigate('/price-predictor'); handleMenuClose(); }}>
-                  {t('machineLearning:pricePredictor.title')}
-                </MenuItem>
-                <MenuItem onClick={() => { navigate('/roommates/matches'); handleMenuClose(); }}>
-                  {t('roommates:matches', { defaultValue: 'Roommate Matches' })}
-                </MenuItem>
-                <MenuItem onClick={() => { navigate('/moje-pretplate'); handleMenuClose(); }}>
-                  {t('payments:btnSubscriptions')}
-                </MenuItem>
-                <MenuItem onClick={() => { navigate('/istorija-placanja'); handleMenuClose(); }}>
-                  {t('payments:historyTitle')}
-                </MenuItem>
-                {!user?.roleName?.includes('Premium') && (
+                {/* Menu wants its items as direct children, so the sections are flattened into one list. */}
+                {menuGroups.flatMap(group => {
+                  const open = openGroup === group.id;
+                  return [
+                    <MenuItem
+                      key={group.id}
+                      onClick={() => setOpenGroup(open ? null : group.id)}
+                      aria-expanded={open}
+                      sx={{ minWidth: 250, justifyContent: 'space-between', fontWeight: 700, fontSize: '0.8rem', letterSpacing: '0.04em', textTransform: 'uppercase', color: 'text.secondary' }}
+                    >
+                      {group.label}
+                      {open ? <ExpandLessIcon fontSize="small" /> : <ExpandMoreIcon fontSize="small" />}
+                    </MenuItem>,
+                    ...(open ? group.items.map(item => (
+                      <MenuItem
+                        key={item.path}
+                        selected={isOnPath(pathname, item.path)}
+                        onClick={() => { navigate(item.path); handleMenuClose(); }}
+                        sx={{ pl: 3.5 }}
+                      >
+                        {item.label}
+                        {item.premium && premiumChip}
+                      </MenuItem>
+                    )) : []),
+                  ];
+                })}
+                <Divider />
+                {!isPremium && (
                   <MenuItem
                     onClick={() => { navigate('/pricing'); handleMenuClose(); }}
                     sx={{ color: 'warning.main', fontWeight: 'bold' }}
@@ -384,7 +430,7 @@ const Header: React.FC = () => {
               const showBadge = badge > 0;
               return (
                 <ListItem key={item.path} disablePadding>
-                  <ListItemButton onClick={() => { navigate(item.path); setMobileOpen(false); }}>
+                  <ListItemButton selected={isOnPath(pathname, item.path)} onClick={() => { navigate(item.path); setMobileOpen(false); }}>
                     <ListItemText primary={item.label} />
                     {showBadge && (
                       <Badge badgeContent={badge} color="error" sx={{ ml: 2 }} />
@@ -405,63 +451,23 @@ const Header: React.FC = () => {
                     <ListItemText primary={t('profile')} />
                   </ListItemButton>
                 </ListItem>
-                <ListItem disablePadding>
-                  <ListItemButton onClick={() => { navigate('/my-apartments'); setMobileOpen(false); }}>
-                    <ListItemText primary={t('myApartments')} />
-                  </ListItemButton>
-                </ListItem>
-                <ListItem disablePadding>
-                  <ListItemButton onClick={() => { navigate('/appointments/my'); setMobileOpen(false); }}>
-                    <ListItemText primary={t('myAppointments')} />
-                  </ListItemButton>
-                </ListItem>
-                <ListItem disablePadding>
-                  <ListItemButton onClick={() => { navigate('/appointments/manage'); setMobileOpen(false); }}>
-                    <ListItemText primary={t('manageAppointments')} />
-                  </ListItemButton>
-                </ListItem>
-                <ListItem disablePadding>
-                  <ListItemButton onClick={() => { navigate('/appointments/availability'); setMobileOpen(false); }}>
-                    <ListItemText primary={t('myAvailability')} />
-                  </ListItemButton>
-                </ListItem>
-                <ListItem disablePadding>
-                  <ListItemButton onClick={() => { navigate('/applications/sent'); setMobileOpen(false); }}>
-                    <ListItemText primary={t('myApplications')} />
-                  </ListItemButton>
-                </ListItem>
-                <ListItem disablePadding>
-                  <ListItemButton onClick={() => { navigate('/applications/received'); setMobileOpen(false); }}>
-                    <ListItemText primary={t('receivedApplications')} />
-                  </ListItemButton>
-                </ListItem>
-                <ListItem disablePadding>
-                  <ListItemButton onClick={() => { navigate('/analytics/roommate'); setMobileOpen(false); }}>
-                    <ListItemText primary={t('common:personalAnalytics')} />
-                  </ListItemButton>
-                </ListItem>
-                <ListItem disablePadding>
-                  <ListItemButton onClick={() => { navigate('/saved-searches'); setMobileOpen(false); }}>
-                    <ListItemText primary={t('savedSearches:title')} />
-                  </ListItemButton>
-                </ListItem>
-                <ListItem disablePadding>
-                  <ListItemButton onClick={() => { navigate('/search-requests'); setMobileOpen(false); }}>
-                    <ListItemText primary={t('searchRequests:title')} />
-                  </ListItemButton>
-                </ListItem>
-                <ListItem disablePadding>
-                  <ListItemButton onClick={() => { navigate('/price-predictor'); setMobileOpen(false); }}>
-                    <ListItemText primary={t('machineLearning:pricePredictor.title')} />
-                  </ListItemButton>
-                </ListItem>
-                <ListItem disablePadding>
-                  <ListItemButton onClick={() => { navigate('/roommates/matches'); setMobileOpen(false); }}>
-                    <ListItemText primary={t('roommates:matches', { defaultValue: 'Roommate Matches' })} />
-                  </ListItemButton>
-
-                </ListItem>
-                {!user?.roleName?.includes('Premium') && (
+                {menuGroups.map(group => (
+                  <React.Fragment key={group.id}>
+                    <ListSubheader disableSticky sx={{ mt: 1, lineHeight: '32px', fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase' }}>
+                      {group.label}
+                    </ListSubheader>
+                    {group.items.map(item => (
+                      <ListItem key={item.path} disablePadding>
+                        <ListItemButton selected={isOnPath(pathname, item.path)} onClick={() => { navigate(item.path); setMobileOpen(false); }}>
+                          <ListItemText primary={item.label} />
+                          {item.premium && premiumChip}
+                        </ListItemButton>
+                      </ListItem>
+                    ))}
+                  </React.Fragment>
+                ))}
+                <Divider sx={{ my: 1 }} />
+                {!isPremium && (
                   <ListItem disablePadding>
                     <ListItemButton
                       onClick={() => { navigate('/pricing'); setMobileOpen(false); }}

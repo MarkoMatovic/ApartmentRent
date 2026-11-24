@@ -205,5 +205,11 @@
   "matchesFound_other": "Found {{count}} compatible roommates",
   "preferencesFactor": "Preferences {{percent}}%",
   "locationFactor": "Location {{percent}}%",
-  "refreshMatches": "Refresh matches"
+  "refreshMatches": "Refresh matches",
+  "interestedInApartment": "Showing only people who said they are interested in this apartment.",
+  "showEveryone": "Show everyone",
+  "roomsOfferedTitle": "Rooms in shared apartments",
+  "roomsOfferedHint": "People who already live in an apartment and are looking for a roommate.",
+  "roomsOfferedByTenant": "Tenant looking for a roommate",
+  "roomsOfferedByLandlord": "Landlord looking for a roommate"
 }

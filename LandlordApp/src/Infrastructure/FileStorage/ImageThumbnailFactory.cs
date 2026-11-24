@@ -1,13 +1,8 @@
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Webp;
-using SixLabors.ImageSharp.Processing;
-
 namespace Lander.src.Infrastructure.FileStorage;
 
 /// <summary>
-/// Builds card-sized WebP thumbnails (adapted from the Investment project's ImageThumbnailFactory).
-/// Thumbnail generation is best-effort: a failure returns null and must never abort the upload of
-/// the original image.
+/// Builds card-sized WebP thumbnails. Thumbnail generation is best-effort: a failure returns null and must
+/// never abort the upload of the original image.
 /// </summary>
 public static class ImageThumbnailFactory
 {
@@ -19,25 +14,13 @@ public static class ImageThumbnailFactory
     /// Produces a 400x300 (cropped-to-fill) WebP thumbnail from already-decoded image bytes.
     /// Returns null if the image cannot be processed.
     /// </summary>
-    public static async Task<byte[]?> TryBuildWebpThumbnailAsync(byte[] sourceBytes, CancellationToken ct = default)
+    public static byte[]? TryBuildWebpThumbnail(byte[] sourceBytes)
     {
         try
         {
             using var image = SafeImageDecoding.Load(sourceBytes);
-
-            image.Metadata.ExifProfile = null;
-            image.Metadata.XmpProfile = null;
-            image.Metadata.IptcProfile = null;
-
-            image.Mutate(x => x.Resize(new ResizeOptions
-            {
-                Mode = ResizeMode.Crop,
-                Size = new Size(WidthPx, HeightPx)
-            }));
-
-            using var output = new MemoryStream();
-            await image.SaveAsync(output, new WebpEncoder { Quality = Quality }, ct);
-            return output.ToArray();
+            using var thumbnail = ImageProcessing.Fill(image, WidthPx, HeightPx);
+            return ImageProcessing.Webp(thumbnail, Quality);
         }
         catch
         {

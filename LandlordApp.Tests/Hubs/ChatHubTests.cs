@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Lander.src.Infrastructure.Services;
 using Lander.src.Modules.Communication.Hubs;
 using Lander.src.Modules.Communication.Interfaces;
 using Lander.src.Modules.Communication.Dtos.Dto;
@@ -17,6 +18,8 @@ public class ChatHubTests
     private readonly Mock<IGroupManager> _mockGroups;
     private readonly Mock<HubCallerContext> _mockContext;
     private readonly ChatHub _hub;
+    private readonly PresenceTracker _presence = new();
+    private readonly Dictionary<object, object?> _items = new();
 
     public ChatHubTests()
     {
@@ -27,6 +30,7 @@ public class ChatHubTests
         _mockContext        = new Mock<HubCallerContext>();
 
         _mockContext.Setup(c => c.ConnectionId).Returns("conn-1");
+        _mockContext.Setup(c => c.Items).Returns(_items);
 
         // GetCurrentUserId() reads the "userId" claim from Context.User
         var claims = new List<System.Security.Claims.Claim>
@@ -48,7 +52,7 @@ public class ChatHubTests
         var cache = new MemoryDistributedCache(
             Microsoft.Extensions.Options.Options.Create(new MemoryDistributedCacheOptions()));
 
-        _hub = new ChatHub(_mockMessageService.Object, cache)
+        _hub = new ChatHub(_mockMessageService.Object, cache, _presence)
         {
             Clients = _mockClients.Object,
             Groups  = _mockGroups.Object,
@@ -236,6 +240,97 @@ public class ChatHubTests
     public async Task OnDisconnectedAsync_WithException_DoesNotThrow()
     {
         var act = async () => await _hub.OnDisconnectedAsync(new Exception("connection dropped"));
+        await act.Should().NotThrowAsync();
+    }
+
+    // ─── WatchPresence ───────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task WatchPresence_SaysWhetherTheOtherPersonIsOnline_NotWhetherTheCallerIs()
+    {
+        // The caller (user 1) is connected; that alone used to make the header say "online".
+        _presence.Connected(1, "conn-1");
+
+        (await _hub.WatchPresence(2)).Should().BeFalse();
+
+        _presence.Connected(2, "their-tab");
+        (await _hub.WatchPresence(2)).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task WatchPresence_SubscribesToTheirChanges()
+    {
+        await _hub.WatchPresence(2);
+
+        _mockGroups.Verify(g => g.AddToGroupAsync("conn-1", ChatHub.PresenceGroup(2), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task WatchPresence_OfAnotherPerson_StopsWatchingThePreviousOne()
+    {
+        await _hub.WatchPresence(2);
+        await _hub.WatchPresence(3);
+
+        _mockGroups.Verify(g => g.RemoveFromGroupAsync("conn-1", ChatHub.PresenceGroup(2), It.IsAny<CancellationToken>()), Times.Once);
+        _mockGroups.Verify(g => g.AddToGroupAsync("conn-1", ChatHub.PresenceGroup(3), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task WatchPresence_OfSomebodyWhoBlockedTheCaller_NeverShowsThemOnline()
+    {
+        _presence.Connected(2, "their-tab");
+        _mockMessageService.Setup(s => s.IsUserBlockedAsync(2, 1)).ReturnsAsync(true);
+
+        (await _hub.WatchPresence(2)).Should().BeFalse();
+
+        _mockGroups.Verify(g => g.AddToGroupAsync(It.IsAny<string>(), ChatHub.PresenceGroup(2), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UnwatchPresence_LeavesTheGroup()
+    {
+        await _hub.WatchPresence(2);
+
+        await _hub.UnwatchPresence();
+
+        _mockGroups.Verify(g => g.RemoveFromGroupAsync("conn-1", ChatHub.PresenceGroup(2), It.IsAny<CancellationToken>()), Times.Once);
+    }
+}
+
+public class PresenceBroadcasterTests
+{
+    [Fact]
+    public async Task A_change_of_presence_reaches_the_people_watching_that_user()
+    {
+        var proxy = new Mock<IClientProxy>();
+        var clients = new Mock<IHubClients>();
+        clients.Setup(c => c.Group(ChatHub.PresenceGroup(5))).Returns(proxy.Object);
+        var hub = new Mock<IHubContext<ChatHub>>();
+        hub.Setup(h => h.Clients).Returns(clients.Object);
+        var tracker = new PresenceTracker();
+        var broadcaster = new PresenceBroadcaster(tracker, hub.Object,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<PresenceBroadcaster>.Instance);
+        await broadcaster.StartAsync(CancellationToken.None);
+
+        tracker.Connected(5, "tab");
+
+        proxy.Verify(p => p.SendCoreAsync("PresenceChanged",
+            It.Is<object?[]>(args => args.Length == 1 && args[0]!.ToString()!.Contains("online = True")),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task A_failed_push_does_not_break_the_connection_that_caused_it()
+    {
+        var clients = new Mock<IHubClients>();
+        clients.Setup(c => c.Group(It.IsAny<string>())).Throws(new InvalidOperationException("backplane down"));
+        var hub = new Mock<IHubContext<ChatHub>>();
+        hub.Setup(h => h.Clients).Returns(clients.Object);
+        var broadcaster = new PresenceBroadcaster(new PresenceTracker(), hub.Object,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<PresenceBroadcaster>.Instance);
+
+        var act = () => broadcaster.PushAsync(5, false);
+
         await act.Should().NotThrowAsync();
     }
 }

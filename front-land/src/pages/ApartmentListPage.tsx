@@ -21,6 +21,7 @@ import {
   FilterList as FilterListIcon,
   Close as CloseIcon,
   FlashOn as FlashOnIcon,
+  People as PeopleIcon,
   Chair as ChairIcon,
   Pets as PetsIcon,
   LocalParking as LocalParkingIcon,
@@ -31,6 +32,7 @@ import { useQuery } from '@tanstack/react-query';
 import { apartmentsApi } from '../shared/api/apartments';
 import { analyticsApi } from '../shared/api/analytics';
 import ApartmentCard from '../components/Apartment/ApartmentCard';
+import { SmartSearchBox, SmartSearchResults } from '../components/Apartment/SmartSearch';
 
 const ApartmentListPage: React.FC = () => {
   const { t } = useTranslation(['common', 'apartments']);
@@ -52,12 +54,15 @@ const ApartmentListPage: React.FC = () => {
     isPetFriendly: '',
     isSmokingAllowed: '',
     isImmediatelyAvailable: false,
+    isLookingForRoommate: false,
     availableFrom: '',
     sortBy: 'date',
     sortOrder: 'desc',
   });
 
   const [page, setPage] = useState(1);
+  // A description searched by meaning; while set, its results take the place of the list.
+  const [smartQuery, setSmartQuery] = useState<string | null>(null);
   const pageSize = 20;
 
   // Scroll to top when page changes
@@ -114,6 +119,7 @@ const ApartmentListPage: React.FC = () => {
       if (filters.isPetFriendly) filterParams.isPetFriendly = filters.isPetFriendly === 'true';
       if (filters.isSmokingAllowed) filterParams.isSmokingAllowed = filters.isSmokingAllowed === 'true';
       if (filters.isImmediatelyAvailable) filterParams.isImmediatelyAvailable = true;
+      if (filters.isLookingForRoommate) filterParams.isLookingForRoommate = true;
       if (filters.availableFrom) filterParams.availableFrom = filters.availableFrom;
 
       // Sorting
@@ -172,6 +178,8 @@ const ApartmentListPage: React.FC = () => {
           </Button>
         )}
       </Box>
+
+      <SmartSearchBox onSearch={setSmartQuery} />
 
       <Grid container spacing={3}>
         {/* Filters Sidebar - Desktop only */}
@@ -259,6 +267,14 @@ const ApartmentListPage: React.FC = () => {
                 sx={{ borderRadius: 4 }}
               />
               <Chip
+                icon={<PeopleIcon />}
+                label={t('apartments:filterLookingForRoommate')}
+                onClick={() => handleFilterChange('isLookingForRoommate', !filters.isLookingForRoommate)}
+                color={filters.isLookingForRoommate ? 'primary' : 'default'}
+                variant={filters.isLookingForRoommate ? 'filled' : 'outlined'}
+                sx={{ borderRadius: 4 }}
+              />
+              <Chip
                 icon={<ChairIcon />}
                 label={t('apartments:furnished')}
                 onClick={() => handleFilterChange('isFurnished', filters.isFurnished === 'true' ? '' : 'true')}
@@ -288,6 +304,14 @@ const ApartmentListPage: React.FC = () => {
 
         {/* Apartment List */}
         <Grid item xs={12} md={9}>
+          {smartQuery ? (
+            <SmartSearchResults
+              query={smartQuery}
+              city={filters.city || undefined}
+              maxRent={filters.maxRent ? Number(filters.maxRent) : undefined}
+              onClear={() => setSmartQuery(null)}
+            />
+          ) : (<>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
             <Typography variant="body1">
               {totalCount} {t('apartments:title')}
@@ -354,6 +378,7 @@ const ApartmentListPage: React.FC = () => {
               </Box>
             </>
           )}
+          </>)}
         </Grid>
       </Grid>
 
@@ -448,6 +473,14 @@ const ApartmentListPage: React.FC = () => {
                 {t('apartments:immediatelyAvailable')}
               </Button>
               <Button
+                variant={filters.isLookingForRoommate ? "contained" : "outlined"}
+                size="small"
+                onClick={() => handleFilterChange('isLookingForRoommate', !filters.isLookingForRoommate)}
+                sx={{ borderRadius: 4, minHeight: '40px' }}
+              >
+                {t('apartments:filterLookingForRoommate')}
+              </Button>
+              <Button
                 variant={filters.isFurnished === 'true' ? "contained" : "outlined"}
                 size="small"
                 onClick={() => handleFilterChange('isFurnished', filters.isFurnished === 'true' ? '' : 'true')}
@@ -492,6 +525,7 @@ const ApartmentListPage: React.FC = () => {
                   isPetFriendly: '',
                   isSmokingAllowed: '',
                   isImmediatelyAvailable: false,
+                  isLookingForRoommate: false,
                   availableFrom: '',
                   sortBy: 'date',
                   sortOrder: 'desc',

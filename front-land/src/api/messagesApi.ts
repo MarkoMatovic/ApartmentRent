@@ -19,6 +19,7 @@ export interface ConversationDto {
   otherUserProfilePicture?: string;
   lastMessage?: MessageDto;
   unreadCount: number;
+  isBlocked?: boolean;
 }
 
 export interface ConversationMessagesDto {

@@ -3,7 +3,6 @@ using Lander.src.Common;
 using Lander.src.Modules.Listings.Dtos.Dto;
 using Lander.src.Modules.Listings.Dtos.InputDto;
 using Lander.src.Modules.Listings.Interfaces;
-using Lander.src.Modules.MachineLearning.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
@@ -14,14 +13,10 @@ namespace Lander.src.Modules.Listings.Controllers;
 public partial class ApartmentsController : ControllerBase
 {
     private readonly IApartmentService _apartmentService;
-    private readonly SimpleEmbeddingService _embeddingService;
 
-    public ApartmentsController(
-        IApartmentService apartmentService,
-        SimpleEmbeddingService embeddingService)
+    public ApartmentsController(IApartmentService apartmentService)
     {
         _apartmentService = apartmentService;
-        _embeddingService = embeddingService;
     }
     [HttpPost(ApiActionsV1.CreateApartment, Name = nameof(ApiActionsV1.CreateApartment))]
     [Authorize]

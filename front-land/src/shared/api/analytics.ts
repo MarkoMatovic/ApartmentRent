@@ -208,11 +208,6 @@ export const mlApi = {
         return response.data;
     },
 
-    isModelTrained: async (): Promise<boolean> => {
-        const response = await apiClient.get('/api/v1/ml/is-model-trained');
-        return response.data.isTrained;
-    },
-
     getRoommateMatches: async (userId: number, topN: number = 10): Promise<RoommateMatchScore[]> => {
         const response = await apiClient.get(`/api/v1/ml/roommate-matches?userId=${userId}&topN=${topN}`);
         return response.data;

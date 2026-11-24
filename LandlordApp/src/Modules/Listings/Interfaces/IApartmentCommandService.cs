@@ -1,6 +1,5 @@
 using Lander.src.Modules.Listings.Dtos.Dto;
 using Lander.src.Modules.Listings.Dtos.InputDto;
-using Lander.src.Modules.MachineLearning.Services;
 
 namespace Lander.src.Modules.Listings.Interfaces;
 
@@ -17,6 +16,4 @@ public interface IApartmentCommandService
     Task DeleteApartmentsByLandlordIdAsync(int landlordId);
     Task<bool> ActivateApartmentAsync(int apartmentId);
 
-    // Embedding generation is a write side concern (updates DescriptionEmbedding column)
-    Task<int> GenerateEmbeddingsForAllApartmentsAsync(SimpleEmbeddingService embeddingService);
 }

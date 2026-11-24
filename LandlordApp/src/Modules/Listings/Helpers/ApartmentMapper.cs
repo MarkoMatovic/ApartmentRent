@@ -41,6 +41,7 @@ public static class ApartmentMapper
             IsFurnished = ApartmentFeaturesHelper.Deserialize(a.Features).IsFurnished,
             IsImmediatelyAvailable = a.IsImmediatelyAvailable,
             IsLookingForRoommate = a.IsLookingForRoommate,
+            RoommateSoughtByTenant = RoommatePost.IsByTenant(a),
             IsFeatured = a.IsFeatured,
             FeaturedUntil = a.FeaturedUntil,
             AverageRating = averageRating,

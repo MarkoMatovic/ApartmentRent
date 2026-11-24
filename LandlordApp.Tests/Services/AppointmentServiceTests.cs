@@ -218,7 +218,8 @@ public class AppointmentServiceTests : IDisposable
     [Fact]
     public async Task CreateAppointmentAsync_NotificationIsTranslatable_WithTheTenantTheApartmentAndTheTime()
     {
-        var when = new DateTime(2026, 10, 20, 14, 30, 0);
+        // Always in the future: a fixed date made this test fail once that day had passed.
+        var when = DateTime.Today.AddDays(8).AddHours(14).AddMinutes(30);
         var dto = new CreateAppointmentDto { ApartmentId = _testApartmentId, AppointmentDate = when };
 
         await _appointmentService.CreateAppointmentAsync(dto);
@@ -228,7 +229,7 @@ public class AppointmentServiceTests : IDisposable
             d.Params != null &&
             d.Params["name"].Length > 0 &&
             d.Params["title"].Length > 0 &&
-            d.Params["when"] == "2026-10-20T14:30:00")), Times.Once);
+            d.Params["when"] == when.ToString("yyyy-MM-ddTHH:mm:ss"))), Times.Once);
     }
 
     [Fact]

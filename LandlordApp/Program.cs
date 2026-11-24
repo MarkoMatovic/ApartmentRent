@@ -262,6 +262,8 @@ var presenceTracker = new Lander.src.Infrastructure.Services.PresenceTracker();
 builder.Services.AddSingleton<Lander.src.Infrastructure.Services.IPresenceTracker>(presenceTracker);
 builder.Services.Configure<HubOptions>(o =>
     o.AddFilter(new Lander.src.Infrastructure.Services.PresenceHubFilter(presenceTracker)));
+// The chat header shows whether the other person is online; this pushes the changes to who is watching.
+builder.Services.AddHostedService<Lander.src.Modules.Communication.Hubs.PresenceBroadcaster>();
 builder.Services.AddOutputCache(options =>
 {
     // NOTE: no blanket AddBasePolicy(b => b.Cache()) — that cached EVERY anonymous GET
@@ -534,6 +536,14 @@ RecurringJob.AddOrUpdate<Lander.src.Modules.Listings.Services.ListingExpirationS
     "*/15 * * * *",
     new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc });
 
+// Semantic search: vectors for listings that have none from the current model (old ones, ones saved
+// before the model was ready, all of them after a model change).
+RecurringJob.AddOrUpdate<Lander.src.Modules.Listings.Services.ApartmentEmbeddingService>(
+    "apartment-embeddings",
+    j => j.RunAsync(),
+    "*/10 * * * *",
+    new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc });
+
 RecurringJob.AddOrUpdate<Lander.src.Modules.Listings.Services.ApartmentGeocodingBackfillService>(
     "apartment-geocoding-backfill",
     j => j.RunAsync(),
@@ -568,8 +578,11 @@ RecurringJob.AddOrUpdate<Lander.src.Modules.MachineLearning.Services.PriceModelT
 
 app.MapControllers();
 // Chat and notifications share one hub (one connection per tab); the old address keeps tabs opened before working.
-app.MapHub<ChatHub>("/notificationHub").RequireRateLimiting("signalr");
-app.MapHub<ChatHub>("/chatHub").RequireRateLimiting("signalr");
+// The connection lives only as long as its sign-in: the client renews the token over the open connection
+// (.NET 11 authentication refresh) instead of reconnecting, and a connection whose token runs out without
+// being renewed (signed out, account blocked) is closed instead of staying open with the old identity.
+app.MapHub<ChatHub>("/notificationHub", ChatHubOptions.Configure).RequireRateLimiting("signalr");
+app.MapHub<ChatHub>("/chatHub", ChatHubOptions.Configure).RequireRateLimiting("signalr");
 app.MapHealthChecks("/health");
 // Prometheus: not a public API. Allow in Development, from loopback, or with
 // Metrics:ScrapeToken sent as X-Metrics-Token. Missing token in prod → loopback only.

@@ -15,6 +15,9 @@ interface FakeConnection {
   onReconnected?: () => void;
   onReconnecting?: () => void;
   state: string;
+  /** What the connection was told about renewing its sign-in (withAuthenticationRefresh). */
+  refresh: unknown;
+  tokenFactory?: () => Promise<string>;
 }
 
 const hub = vi.hoisted(() => ({ connections: [] as FakeConnection[] }));
@@ -26,15 +29,23 @@ const stored = vi.hoisted(() => ({
 }));
 const session = vi.hoisted(() => ({
   value: { user: null as { userId: number } | null, token: null as string | null },
+  askedValidity: [] as number[],
 }));
 
 vi.mock('@microsoft/signalr', () => {
   class HubConnectionBuilder {
     private url = '';
-    withUrl(url: string) { this.url = url; return this; }
+    private refresh: unknown = undefined;
+    private tokenFactory: (() => Promise<string>) | undefined;
+    withUrl(url: string, options?: { accessTokenFactory?: () => Promise<string> }) {
+      this.url = url;
+      this.tokenFactory = options?.accessTokenFactory;
+      return this;
+    }
+    withAuthenticationRefresh(options: unknown) { this.refresh = options; return this; }
     withAutomaticReconnect() { return this; }
     build() {
-      const connection: FakeConnection = { url: this.url, handlers: {}, started: false, handlersAtStart: [], stopped: false, invoked: [], state: 'Disconnected' };
+      const connection: FakeConnection = { url: this.url, handlers: {}, started: false, handlersAtStart: [], stopped: false, invoked: [], state: 'Disconnected', refresh: this.refresh, tokenFactory: this.tokenFactory };
       hub.connections.push(connection);
       return {
         on: (name: string, handler: Handler) => { connection.handlers[name] = handler; },
@@ -59,8 +70,13 @@ vi.mock('@microsoft/signalr', () => {
 vi.mock('../../api/messagesApi', () => ({ messagesApi: messages }));
 vi.mock('../api/notifications', () => ({ notificationsApi: stored }));
 vi.mock('../../components/Dialogs/RejectionDialog', () => ({ default: () => null }));
-vi.mock('../api/client', () => ({ apiBaseUrl: 'http://api.test' }));
-vi.mock('../api/tokenStore', () => ({ getAccessToken: () => session.value.token }));
+vi.mock('../api/client', () => ({
+  apiBaseUrl: 'http://api.test',
+  getFreshAccessToken: (minValiditySeconds: number) => {
+    session.askedValidity.push(minValiditySeconds);
+    return Promise.resolve(session.value.token);
+  },
+}));
 vi.mock('./AuthContext', () => ({ useAuth: () => session.value }));
 
 import { NotificationProvider, useNotifications } from './NotificationContext';
@@ -143,6 +159,18 @@ describe('NotificationProvider - connecting', () => {
     render(tree());
 
     await waitFor(() => expect(live()?.started).toBe(true));
+  });
+
+  it('renews its sign-in over the open connection, with a token that outlives the next renewal', async () => {
+    signIn(7);
+    session.askedValidity = [];
+
+    render(tree());
+
+    expect(live().refresh).toEqual({ refreshBeforeExpirationInMilliseconds: 5 * 60_000 });
+    await expect(live().tokenFactory!()).resolves.toBe('token-7');
+    // Renewal comes 5 minutes before the end, so the token must have more than that left.
+    expect(session.askedValidity.at(-1)).toBeGreaterThan(5 * 60);
   });
 
   it('registers its handlers before it starts, so nothing arriving right after the connection opens is lost', () => {

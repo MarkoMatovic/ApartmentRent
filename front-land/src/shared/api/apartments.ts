@@ -27,7 +27,30 @@ const normalizeApartment = <T extends { listingType?: any; apartmentType?: any }
     : a.apartmentType,
 });
 
+export interface RoommateWantedResult {
+  isLookingForRoommate: boolean;
+  soughtByUserId: number | null;
+  /** False while the listing is not published: nobody sees the notice then. */
+  listingIsActive: boolean;
+}
+
+export interface SemanticSearchStatus {
+  /** False while the server's model is not ready; the search box is hidden then. */
+  available: boolean;
+}
+
 export const apartmentsApi = {
+  getSemanticSearchStatus: async (): Promise<SemanticSearchStatus> =>
+    (await apiClient.get<SemanticSearchStatus>('/api/v1/rent/semantic-search/status')).data,
+
+  /** Published listings closest in meaning to the description, best first. */
+  semanticSearch: async (query: string, filters: { city?: string; maxRent?: number } = {}): Promise<ApartmentDto[]> => {
+    const params: Record<string, string | number> = { query };
+    if (filters.city?.trim()) params.city = filters.city.trim();
+    if (filters.maxRent) params.maxRent = filters.maxRent;
+    return (await apiClient.get<ApartmentDto[]>('/api/v1/rent/semantic-search', { params })).data;
+  },
+
   getAll: async (filters?: ApartmentFilters): Promise<PagedResponse<ApartmentDto>> => {
     const params: Record<string, any> = {};
 
@@ -44,6 +67,7 @@ export const apartmentsApi = {
       if (filters.isPetFriendly !== undefined) params.isPetFriendly = filters.isPetFriendly;
       if (filters.isSmokingAllowed !== undefined) params.isSmokingAllowed = filters.isSmokingAllowed;
       if (filters.isImmediatelyAvailable !== undefined) params.isImmediatelyAvailable = filters.isImmediatelyAvailable;
+      if (filters.isLookingForRoommate) params.isLookingForRoommate = true;
       if (filters.availableFrom) params.availableFrom = filters.availableFrom;
       if (filters.page) params.page = filters.page;
       if (filters.pageSize) params.pageSize = filters.pageSize;
@@ -80,6 +104,17 @@ export const apartmentsApi = {
   update: async (id: number, data: ApartmentUpdateInputDto): Promise<ApartmentDto> => {
     const response = await apiClient.put<ApartmentDto>(`/api/v1/rent/update-apartment/${id}`, data);
     return normalizeApartment(response.data);
+  },
+
+  /** The landlord, or a tenant who lives there, puts up or takes down the "roommate wanted" notice. */
+  getRoommateWanted: async (id: number): Promise<RoommateWantedResult> => {
+    const response = await apiClient.get<RoommateWantedResult>(`/api/v1/rent/${id}/roommate-wanted`);
+    return response.data;
+  },
+
+  setRoommateWanted: async (id: number, isLookingForRoommate: boolean): Promise<RoommateWantedResult> => {
+    const response = await apiClient.put<RoommateWantedResult>(`/api/v1/rent/${id}/roommate-wanted`, { isLookingForRoommate });
+    return response.data;
   },
 
   delete: async (id: number): Promise<void> => {

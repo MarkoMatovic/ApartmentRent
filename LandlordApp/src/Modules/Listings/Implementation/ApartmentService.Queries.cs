@@ -28,7 +28,7 @@ public partial class ApartmentService
         var cacheKey = $"Apartments_p{filters.Page}_ps{filters.PageSize}_s{filters.SortBy}_{filters.SortOrder}" +
                        $"_c{filters.City}_mr{filters.MinRent}_{filters.MaxRent}" +
                        $"_at{(int?)filters.ApartmentType}_nr{filters.NumberOfRooms}" +
-                       $"_lt{(int?)filters.ListingType}_ia{filters.IsImmediatelyAvailable}";
+                       $"_lt{(int?)filters.ListingType}_ia{filters.IsImmediatelyAvailable}_rm{filters.IsLookingForRoommate}";
 
         // HybridCache: built-in stampede protection + Redis-ready L2 cache.
         // Tagged "apartments" so every mutation path can drop the whole list cache via
@@ -39,11 +39,11 @@ public partial class ApartmentService
             async ct =>
             {
                 // Note: Boolean filters (IsFurnished, etc.) temporarily disabled pending JSON column support.
-                var query = _context.Apartments.AsNoTracking().ApplyFilters(filters);
+                var query = SearchSource(filters).AsNoTracking().ApplyFilters(filters);
                 var orderedQuery = query.ApplySort(filters.SortBy, filters.SortOrder);
 
                 var totalCount = await query.CountAsync(ct);
-                // Only what a listing card shows (ToDto): reading Description and DescriptionEmbedding for
+                // Only what a listing card shows (ToDto): reading Description and DescriptionVector for
                 // every result made the search much heavier than needed.
                 var apartments = await orderedQuery
                     .Skip((filters.Page - 1) * filters.PageSize)
@@ -64,11 +64,14 @@ public partial class ApartmentService
                         Features = a.Features,
                         IsImmediatelyAvailable = a.IsImmediatelyAvailable,
                         IsLookingForRoommate = a.IsLookingForRoommate,
+                        RoommateSoughtByUserId = a.RoommateSoughtByUserId,
+                        LandlordId = a.LandlordId,
                         IsFeatured = a.IsFeatured,
                         FeaturedUntil = a.FeaturedUntil,
                         // All images of these 20 apartments (ToDto keeps the first five). A Take(5) here
-                        // became a ROW_NUMBER over the whole images table on every search.
-                        ApartmentImages = a.ApartmentImages.ToList(),
+                        // became a ROW_NUMBER over the whole images table on every search. The IsDeleted
+                        // guard is explicit because SearchSource may ignore the query filters.
+                        ApartmentImages = a.ApartmentImages.Where(img => !img.IsDeleted).ToList(),
                     })
                     .ToListAsync(ct);
 
@@ -107,14 +110,14 @@ public partial class ApartmentService
         int? afterId,
         int pageSize = 20)
     {
-        var query = _context.Apartments.AsNoTracking().ApplyFilters(filters);
+        var query = SearchSource(filters).AsNoTracking().ApplyFilters(filters);
 
         // Keyset: apply cursor BEFORE ordering so the DB can use an index seek.
         if (afterId.HasValue)
             query = query.Where(a => a.ApartmentId > afterId.Value);
 
         var orderedQuery = query
-            .Include(a => a.ApartmentImages)
+            .Include(a => a.ApartmentImages.Where(img => !img.IsDeleted))
             .OrderBy(a => a.ApartmentId);
 
         // Single query: take pageSize+1 (for HasNextPage detection) with images in split query
@@ -202,18 +205,29 @@ public partial class ApartmentService
         };
     }
 
+    /// <summary>
+    /// Where a search looks. Under "roommate wanted" it also finds tenants' roommate posts in rented apartments
+    /// whose listing is not published; otherwise only published listings.
+    /// </summary>
+    private IQueryable<Lander.src.Modules.Listings.Models.Apartment> SearchSource(ApartmentFilterDto filters) =>
+        filters.IsLookingForRoommate == true
+            ? _context.Apartments.IgnoreQueryFilters().Where(RoommatePost.IsPublic)
+            : _context.Apartments;
+
     public async Task<GetApartmentDto?> GetApartmentByIdAsync(int apartmentId)
     {
         var ctx = _httpContextAccessor.HttpContext;
         var userIdClaim = ctx?.User?.FindFirstValue("userId");
         int? userId = int.TryParse(userIdClaim, out var parsedId) ? parsedId : null;
 
-        // Global query filters cover: !a.IsDeleted && a.IsActive (Apartment)
-        //                             !img.IsDeleted           (ApartmentImage)
+        // A published listing, or a tenant's roommate post (public also while the listing is not published).
+        // IgnoreQueryFilters also drops the image filter, hence the explicit guard on the Include.
         var apartment = await _context.Apartments
-            .Include(a => a.ApartmentImages)
+            .IgnoreQueryFilters()
+            .Include(a => a.ApartmentImages.Where(img => !img.IsDeleted))
             .AsNoTracking()
             .Where(a => a.ApartmentId == apartmentId)
+            .Where(RoommatePost.IsPublic)
             .FirstOrDefaultAsync();
         if (apartment == null)
             return null;
@@ -223,6 +237,11 @@ public partial class ApartmentService
             landlord = await _userLookup.GetLandlordBriefAsync(apartment.LandlordId.Value);
 
         var reviewStats = await _reviewStats.GetForApartmentAsync(apartmentId);
+
+        // A tenant who lives there is looking for the roommate: messages go to them, not the landlord.
+        var seekerId = apartment.IsLookingForRoommate ? apartment.RoommateSoughtByUserId ?? apartment.LandlordId : null;
+        var seekerIsTenant = seekerId.HasValue && seekerId != apartment.LandlordId;
+        var seeker = seekerIsTenant ? await _userLookup.GetLandlordBriefAsync(seekerId!.Value) : landlord;
 
         // Fire-and-forget AFTER all DB queries — avoids concurrent scoped DbContext access.
         _ = _analyticsService.TrackEventAsync(
@@ -266,6 +285,12 @@ public partial class ApartmentService
             MaximumStayMonths = apartment.MaximumStayMonths,
             IsImmediatelyAvailable = apartment.IsImmediatelyAvailable,
             IsLookingForRoommate = apartment.IsLookingForRoommate,
+            RoommateSoughtByUserId = seekerId,
+            RoommateSoughtByName = seekerId.HasValue && seeker?.FirstName != null ? $"{seeker.FirstName} {seeker.LastName}".Trim() : null,
+            RoommateSoughtByTenant = seekerIsTenant,
+            // The notice comes down with the listing, so it runs until the listing expires.
+            RoommateSoughtUntil = apartment.IsLookingForRoommate ? apartment.ListingExpiresAt : null,
+            IsActive = apartment.IsActive,
             ContactPhone = apartment.ContactPhone,
             LandlordId = apartment.LandlordId,
             LandlordName = landlord?.FirstName != null ? $"{landlord.FirstName} {landlord.LastName}" : "Unknown",
@@ -297,34 +322,4 @@ public partial class ApartmentService
     }
 
     // .NET 10 Feature: Vector Search implementation
-    // Only loads active, non-deleted listings and caps at 1 000 rows to avoid
-    // materialising the entire table into memory during embedding comparison.
-    public async Task<List<ApartmentDto>> GetAllApartmentsForSemanticSearchAsync()
-    {
-        // Global query filter automatically applies: !a.IsDeleted && a.IsActive
-        var apartments = await _context.Apartments
-            .AsNoTracking()
-            .OrderByDescending(a => a.CreatedDate)
-            .Take(1000)
-            .Select(a => new ApartmentDto
-            {
-                ApartmentId = a.ApartmentId,
-                Title = a.Title,
-                Rent = a.Rent,
-                Price = a.Price,
-                Address = a.Address,
-                City = a.City ?? string.Empty,
-                Latitude = a.Latitude,
-                Longitude = a.Longitude,
-                SizeSquareMeters = a.SizeSquareMeters,
-                ApartmentType = a.ApartmentType,
-                ListingType = a.ListingType,
-                IsFurnished = a.IsFurnished,
-                IsImmediatelyAvailable = a.IsImmediatelyAvailable,
-                DescriptionEmbedding = a.DescriptionEmbedding
-            })
-            .ToListAsync();
-
-        return apartments;
-    }
 }

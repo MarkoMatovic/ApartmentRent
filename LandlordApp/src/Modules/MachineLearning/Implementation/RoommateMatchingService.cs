@@ -2,10 +2,22 @@ using Lander.src.Modules.MachineLearning.Dtos;
 using Lander.src.Modules.MachineLearning.Interfaces;
 using Lander.src.Modules.Roommates.Dtos.Dto;
 using Lander.src.Modules.Roommates.Models;
+using Lander.src.Common;
 using Microsoft.EntityFrameworkCore;
 namespace Lander.src.Modules.MachineLearning.Implementation;
+
+/// <summary>
+/// Scores how well two roommate profiles fit, by weighted rules (budget 30%, lifestyle 25%, habits 25%,
+/// location 20%). This is a scoring system, not a trained model: there is no data yet to learn from.
+/// </summary>
 public class RoommateMatchingService : IRoommateMatchingService
 {
+    /// <summary>
+    /// Upper bound of candidates scored per request (the newest first). Scoring is cheap, so this only
+    /// guards against loading an unbounded table; below it every candidate in the city and budget is scored.
+    /// </summary>
+    public const int MaxCandidates = 2000;
+
     private readonly RoommatesContext _roommatesContext;
     private readonly UsersContext _usersContext;
     private const float BUDGET_WEIGHT = 0.30f;
@@ -46,10 +58,12 @@ public class RoommateMatchingService : IRoommateMatchingService
                 .Where(r => (r.BudgetMin == null || r.BudgetMin <= userRoommate.BudgetMax) &&
                             (r.BudgetMax == null || r.BudgetMax >= userRoommate.BudgetMin));
 
-        // Fetch at most topN * 5 candidates — enough headroom for scoring while keeping
-        // the result set bounded even on large datasets.
+        // Every candidate that passed the city and budget filters is scored, so the best ones are never
+        // left out by an arbitrary cut; the cap only bounds a very large table (newest profiles first).
         var otherRoommates = await candidateQuery
-            .Take(topN * 5)
+            .OrderByDescending(r => r.ModifiedDate ?? r.CreatedDate)
+            .ThenByDescending(r => r.RoommateId)
+            .Take(MaxCandidates)
             .ToListAsync();
 
         var matchScores = new List<RoommateMatchScoreDto>(otherRoommates.Count);
@@ -159,20 +173,46 @@ public class RoommateMatchingService : IRoommateMatchingService
         int factors = 0;
         if (!string.IsNullOrEmpty(user.Lifestyle) && !string.IsNullOrEmpty(candidate.Lifestyle))
         {
-            score += StringSimilarity(user.Lifestyle, candidate.Lifestyle);
+            score += LifestyleSimilarity(user.Lifestyle, candidate.Lifestyle);
             factors++;
         }
         if (!string.IsNullOrEmpty(user.Cleanliness) && !string.IsNullOrEmpty(candidate.Cleanliness))
         {
-            score += StringSimilarity(user.Cleanliness, candidate.Cleanliness);
+            score += CleanlinessSimilarity(user.Cleanliness, candidate.Cleanliness);
             factors++;
         }
+        // The same profession is a small plus; a different one says nothing (neutral), never a minus.
         if (!string.IsNullOrEmpty(user.Profession) && !string.IsNullOrEmpty(candidate.Profession))
         {
-            score += StringSimilarity(user.Profession, candidate.Profession) * 0.5f;
+            score += Same(user.Profession, candidate.Profession) ? 1.0f : 0.5f;
             factors++;
         }
         return factors > 0 ? score / factors : 0.5f;
+    }
+
+    /// <summary>quiet / social / mixed: the same fits, "mixed" gets along with both, quiet and social do not.</summary>
+    public static float LifestyleSimilarity(string a, string b)
+    {
+        if (Same(a, b)) return 1.0f;
+        var x = CityNames.Normalize(a);
+        var y = CityNames.Normalize(b);
+        return x == "mixed" || y == "mixed" ? 0.6f : 0.0f;
+    }
+
+    /// <summary>veryClean / clean / moderate are steps: one step apart fits halfway.</summary>
+    public static float CleanlinessSimilarity(string a, string b)
+    {
+        static int? Level(string value) => CityNames.Normalize(value) switch
+        {
+            "veryclean" => 2,
+            "clean" => 1,
+            "moderate" => 0,
+            _ => null,
+        };
+        var x = Level(a);
+        var y = Level(b);
+        if (x is null || y is null) return Same(a, b) ? 1.0f : 0.0f;
+        return 1.0f - Math.Abs(x.Value - y.Value) / 2.0f;
     }
     private float CalculatePreferencesCompatibility(Lander.src.Modules.Roommates.Models.Roommate user, Lander.src.Modules.Roommates.Models.Roommate candidate)
     {
@@ -201,8 +241,23 @@ public class RoommateMatchingService : IRoommateMatchingService
         {
             return 0.5f; // Neutral if location not specified
         }
-        return StringSimilarity(user.PreferredLocation, candidate.PreferredLocation);
+        return LocationSimilarity(user.PreferredLocation, candidate.PreferredLocation);
     }
+
+    /// <summary>
+    /// The same place fits; one inside the other ("Beograd" and "Beograd, Vračar") mostly; different places
+    /// not at all. Letters in common mean nothing ("Beograd" and "Novi Sad" are not 40% the same).
+    /// </summary>
+    public static float LocationSimilarity(string a, string b)
+    {
+        var x = CityNames.Normalize(a);
+        var y = CityNames.Normalize(b);
+        if (x.Length == 0 || y.Length == 0) return 0;
+        if (x == y) return 1.0f;
+        return x.Contains(y) || y.Contains(x) ? 0.7f : 0.0f;
+    }
+
+    private static bool Same(string a, string b) => CityNames.Normalize(a) == CityNames.Normalize(b);
     private static RoommateDto MapToRoommateDto(Roommate r, Lander.src.Modules.Users.Domain.Aggregates.RolesAggregate.User u) =>
         new RoommateDto
         {
@@ -233,19 +288,4 @@ public class RoommateMatchingService : IRoommateMatchingService
             PreferredLocation = r.PreferredLocation,
             IsActive = r.IsActive
         };
-
-    private float StringSimilarity(string str1, string str2)
-    {
-        if (string.IsNullOrEmpty(str1) || string.IsNullOrEmpty(str2))
-            return 0;
-        var s1 = str1.ToLower().Trim();
-        var s2 = str2.ToLower().Trim();
-        if (s1 == s2)
-            return 1.0f;
-        if (s1.Contains(s2) || s2.Contains(s1))
-            return 0.7f;
-        var commonChars = s1.Intersect(s2).Count();
-        var totalChars = Math.Max(s1.Length, s2.Length);
-        return (float)commonChars / totalChars;
-    }
 }

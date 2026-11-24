@@ -8,57 +8,38 @@ import {
     Typography,
     CircularProgress,
     Alert,
-    Chip,
     Divider,
 } from '@mui/material';
 import { AutoAwesome as AutoAwesomeIcon, TrendingUp as TrendingUpIcon } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { getApiErrorMessage } from '../shared/utils/apiError';
 import { mlApi } from '../shared/api/analytics';
-import { PricePredictionRequest } from '../shared/types/analytics';
+import { PricePredictionRequest, PricePredictionResponse } from '../shared/types/analytics';
+import PriceEstimateBasis from './PriceEstimateBasis';
 
 interface PriceSuggestionProps {
     apartmentData: PricePredictionRequest;
     onPriceSelected?: (price: number) => void;
 }
 
+/**
+ * A suggested rent for the listing being written, with the range it most likely falls in and what it
+ * is based on (similar listings, or the price model once there is enough data for one).
+ */
 const PriceSuggestion: React.FC<PriceSuggestionProps> = ({ apartmentData, onPriceSelected }) => {
-    const { t } = useTranslation('apartments');
-    const [prediction, setPrediction] = useState<{ price: number; confidence: number } | null>(null);
+    const { t } = useTranslation(['apartments', 'machineLearning']);
+    const [estimate, setEstimate] = useState<PricePredictionResponse | null>(null);
 
     const predictMutation = useMutation({
         mutationFn: (data: PricePredictionRequest) => mlApi.predictPrice(data),
-        onSuccess: (data) => {
-            setPrediction({
-                price: data.predictedPrice,
-                confidence: data.confidenceScore,
-            });
-        },
+        onSuccess: setEstimate,
     });
 
     const handleGetSuggestion = () => {
         predictMutation.mutate(apartmentData);
     };
 
-    const handleUseSuggestion = () => {
-        if (prediction && onPriceSelected) {
-            onPriceSelected(prediction.price);
-        }
-    };
-
-    const getConfidenceColor = (confidence: number) => {
-        if (confidence >= 80) return 'success';
-        if (confidence >= 60) return 'info';
-        if (confidence >= 40) return 'warning';
-        return 'error';
-    };
-
-    const getConfidenceLabel = (confidence: number) => {
-        if (confidence >= 80) return t('highConfidence');
-        if (confidence >= 60) return t('mediumConfidence');
-        if (confidence >= 40) return t('lowConfidence');
-        return t('veryLowConfidence');
-    };
+    const usable = estimate !== null && estimate.method !== 'unavailable';
 
     return (
         <Card sx={{ mt: 2, border: '2px dashed', borderColor: 'primary.main' }}>
@@ -68,7 +49,7 @@ const PriceSuggestion: React.FC<PriceSuggestionProps> = ({ apartmentData, onPric
                     <Typography variant="h6">{t('aiPriceSuggestion')}</Typography>
                 </Box>
 
-                {!prediction && !predictMutation.isPending && (
+                {!estimate && !predictMutation.isPending && (
                     <Box>
                         <Typography variant="body2" color="text.secondary" gutterBottom>
                             {t('aiPriceDesc')}
@@ -103,31 +84,27 @@ const PriceSuggestion: React.FC<PriceSuggestionProps> = ({ apartmentData, onPric
                     </Alert>
                 )}
 
-                {prediction && (
+                {estimate && !usable && (
+                    <Alert severity="info">{t('machineLearning:pricePredictor.unavailable')}</Alert>
+                )}
+
+                {usable && (
                     <Box>
                         <Divider sx={{ my: 2 }} />
-                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
-                            <Box>
-                                <Typography variant="body2" color="text.secondary">
-                                    {t('suggestedPrice')}
-                                </Typography>
-                                <Typography variant="h4" color="primary.main">
-                                    €{prediction.price.toFixed(2)}
-                                </Typography>
-                            </Box>
-                            <Chip
-                                label={getConfidenceLabel(prediction.confidence)}
-                                color={getConfidenceColor(prediction.confidence)}
-                                icon={<TrendingUpIcon />}
-                            />
-                        </Box>
-
-                        <Typography variant="caption" color="text.secondary" display="block" gutterBottom>
-                            {t('aiConfidenceLevel', { percent: prediction.confidence.toFixed(1) })}
+                        <Typography variant="body2" color="text.secondary">
+                            {t('suggestedPrice')}
                         </Typography>
+                        <Typography variant="h4" color="primary.main" sx={{ mb: 1 }}>
+                            €{Math.round(estimate.predictedPrice).toLocaleString()}
+                        </Typography>
+                        <PriceEstimateBasis estimate={estimate} />
 
-                        <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
-                            <Button variant="contained" onClick={handleUseSuggestion} disabled={!onPriceSelected}>
+                        <Box sx={{ display: 'flex', gap: 2, mt: 2, flexWrap: 'wrap' }}>
+                            <Button
+                                variant="contained"
+                                onClick={() => onPriceSelected?.(Math.round(estimate.predictedPrice))}
+                                disabled={!onPriceSelected}
+                            >
                                 {t('useThisPrice')}
                             </Button>
                             <Button variant="outlined" onClick={handleGetSuggestion}>

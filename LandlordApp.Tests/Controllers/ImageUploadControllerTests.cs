@@ -7,8 +7,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Moq;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
+using LandlordApp.Tests.Infrastructure;
+using SkiaSharp;
 using System.Security.Claims;
 using System.Text;
 
@@ -128,6 +128,56 @@ public class ImageUploadControllerTests
         images[0].Url.Should().Contain("apartments");
     }
 
+    /// <summary>What reached the storage, by path.</summary>
+    private Dictionary<string, byte[]> CaptureUploads()
+    {
+        var stored = new Dictionary<string, byte[]>();
+        _mockStorage
+            .Setup(s => s.UploadAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns<string, string, Stream, string, CancellationToken>((container, path, content, _, _) =>
+            {
+                using var copy = new MemoryStream();
+                content.CopyTo(copy);
+                stored[path] = copy.ToArray();
+                return Task.FromResult($"/uploads/{container}/{path}");
+            });
+        return stored;
+    }
+
+    [Fact]
+    public async Task UploadImages_APhonePhoto_IsStoredUprightAsWebp_WithoutItsMetadata_AndGetsAThumbnail()
+    {
+        var stored = CaptureUploads();
+        // 800×600, left half red, stored with "turn 90° clockwise to show": upright it is 600×800 with red on top.
+        var file = MakeFakeFile("photo.jpg", TestImages.PhoneJpeg(800, 600, orientation: 6));
+
+        var result = await _controller.UploadImages(new List<IFormFile> { file });
+
+        result.Result.Should().BeOfType<OkObjectResult>();
+        var photo = stored.Single(f => !f.Key.Contains("-thumb")).Value;
+        var read = TestImages.Read(photo);
+        read.Format.Should().Be(SKEncodedImageFormat.Webp);
+        (read.Width, read.Height).Should().Be((600, 800));
+        TestImages.PixelAt(photo, 300, 20).Red.Should().BeGreaterThan(200);
+        TestImages.PixelAt(photo, 300, 780).Blue.Should().BeGreaterThan(200);
+        TestImages.HasPhoneMetadata(photo).Should().BeFalse("the GPS position and the camera are not published");
+
+        var thumbnail = TestImages.Read(stored.Single(f => f.Key.Contains("-thumb")).Value);
+        (thumbnail.Format, thumbnail.Width, thumbnail.Height).Should().Be((SKEncodedImageFormat.Webp, ImageThumbnailFactory.WidthPx, ImageThumbnailFactory.HeightPx));
+    }
+
+    [Fact]
+    public async Task UploadImages_ALargePhoto_IsShrunkTo2000px_KeepingItsShape()
+    {
+        var stored = CaptureUploads();
+        var file = MakeFakeFile("big.jpg", TestImages.Jpeg(4000, 3000));
+
+        await _controller.UploadImages(new List<IFormFile> { file });
+
+        var photo = TestImages.Read(stored.Single(f => !f.Key.Contains("-thumb")).Value);
+        (photo.Width, photo.Height).Should().Be((2000, 1500));
+    }
+
     [Fact]
     public async Task UploadImages_ValidPng_ReturnsOkWithUrl()
     {
@@ -191,20 +241,8 @@ public class ImageUploadControllerTests
         return mock.Object;
     }
 
-    // Real, decodable images so the ImageSharp pipeline (and thumbnail generation) succeeds.
-    private static byte[] JpegBytes()
-    {
-        using var img = new Image<Rgba32>(16, 16);
-        using var ms = new MemoryStream();
-        img.SaveAsJpeg(ms);
-        return ms.ToArray();
-    }
+    // Real, decodable images so the image pipeline (and thumbnail generation) succeeds.
+    private static byte[] JpegBytes() => TestImages.Jpeg();
 
-    private static byte[] PngBytes()
-    {
-        using var img = new Image<Rgba32>(16, 16);
-        using var ms = new MemoryStream();
-        img.SaveAsPng(ms);
-        return ms.ToArray();
-    }
+    private static byte[] PngBytes() => TestImages.Png();
 }

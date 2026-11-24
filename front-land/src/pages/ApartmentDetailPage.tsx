@@ -10,6 +10,7 @@ import {
   Divider,
   Card,
   CardContent,
+  Alert,
 } from '@mui/material';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -42,6 +43,7 @@ import ApplicationModal from '../components/Applications/ApplicationModal';
 import AppointmentModal from '../components/Appointments/AppointmentModal';
 import LandlordProfileModal from '../components/Modals/LandlordProfileModal';
 import ShareWithRoommateButton from '../components/Apartment/ShareWithRoommateButton';
+import RoommateWantedNotice from '../components/Apartment/RoommateWantedNotice';
 import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 
 const ApartmentDetailPage: React.FC = () => {
@@ -110,6 +112,15 @@ const ApartmentDetailPage: React.FC = () => {
   }
 
   const hasLocation = apartment.latitude && apartment.longitude;
+  // A tenant who lives there is looking for a roommate: the apartment is rented, not offered, so the page
+  // has no applying, viewings or contacting the landlord; messages go to the tenant.
+  const roommatePost = apartment.isLookingForRoommate === true && apartment.roommateSoughtByTenant === true;
+  const roommateNotice = (
+    <RoommateWantedNotice
+      apartment={apartment}
+      interestedCount={roommatesLookingForThisApartment?.length ?? 0}
+    />
+  );
 
   return (
     <Container maxWidth="lg" sx={{ py: 4 }}>
@@ -154,6 +165,12 @@ const ApartmentDetailPage: React.FC = () => {
           </Box>
         )}
       </Box>
+
+      {roommatePost && (
+        <Alert severity="success" sx={{ mb: 2 }}>
+          {t('apartments:roommatePostBanner', { name: apartment.roommateSoughtByName ?? '' })}
+        </Alert>
+      )}
 
       <Typography variant="h5" color="primary" sx={{ mb: 3 }}>
         <EuroIcon sx={{ verticalAlign: 'middle', mr: 1 }} />
@@ -201,15 +218,15 @@ const ApartmentDetailPage: React.FC = () => {
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
                 <Box>
                   <Typography variant="h6" fontWeight="bold">
-                    🙋 Zainteresovani cimeri
+                    🙋 {t('apartments:interestedRoommates')}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    {roommatesLookingForThisApartment.length} {roommatesLookingForThisApartment.length === 1 ? 'osoba traži' : 'osoba traže'} sobu u ovom stanu
+                    {t('apartments:roommatesLookingCount', { count: roommatesLookingForThisApartment.length })}
                   </Typography>
                 </Box>
                 <Button variant="outlined" size="small"
                   onClick={() => navigate(`/roommates?apartmentId=${id}`)}>
-                  Prikaži sve
+                  {t('apartments:showAllInterested')}
                 </Button>
               </Box>
               <Grid container spacing={2}>
@@ -291,7 +308,7 @@ const ApartmentDetailPage: React.FC = () => {
           <Card sx={{ position: 'sticky', top: 100 }}>
             <CardContent>
               <Typography variant="h6" gutterBottom>
-                {t('apartments:rent')}
+                {roommatePost ? t('apartments:rentWholeApartment') : t('apartments:rent')}
               </Typography>
               <Typography variant="h4" color="primary" gutterBottom>
                 €{apartment.rent}/mo
@@ -304,6 +321,9 @@ const ApartmentDetailPage: React.FC = () => {
 
               <Divider sx={{ my: 2 }} />
 
+              {roommatePost && roommateNotice}
+
+              {!roommatePost && (<>
               {/* Landlord Info */}
               {apartment.landlordName && (
                 <Box sx={{ mb: 2 }}>
@@ -411,6 +431,7 @@ const ApartmentDetailPage: React.FC = () => {
                   {t('apartments:applyForApartment')}
                 </Button>
               )}
+              </>)}
 
               {/* Save to Favorites */}
               {user && (
@@ -432,6 +453,7 @@ const ApartmentDetailPage: React.FC = () => {
               {/* Send to roommate: only shown to someone who has a confirmed roommate */}
               {user && <ShareWithRoommateButton apartmentId={Number(id)} />}
 
+              {!roommatePost && (<>
               <ApplicationModal
                 open={openApplyModal}
                 onClose={() => setOpenApplyModal(false)}
@@ -446,25 +468,8 @@ const ApartmentDetailPage: React.FC = () => {
                 apartmentTitle={apartment.title}
               />
 
-              {/* Looking for roommate — istaknuti notice */}
-              {apartment.isLookingForRoommate && (
-                <Box sx={{
-                  mt: 2, p: 2, borderRadius: 2,
-                  background: 'linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 100%)',
-                  border: '1px solid #a5d6a7',
-                }}>
-                  <Typography variant="body2" fontWeight="bold" color="success.dark" gutterBottom>
-                    🏠 Stan traži cimera!
-                  </Typography>
-                  <Typography variant="body2" color="success.dark" sx={{ mb: 1.5 }}>
-                    Stanodavac je otvoren za deljenje stana. Obratite se direktno ili pogledajte dostupne sobne aranžmane.
-                  </Typography>
-                  <Button size="small" variant="contained" color="success"
-                    onClick={() => navigate(`/roommates?apartmentId=${id}`)}>
-                    Pogledaj zainteresovane cimere
-                  </Button>
-                </Box>
-              )}
+              {roommateNotice}
+              </>)}
             </CardContent>
           </Card>
         </Grid>

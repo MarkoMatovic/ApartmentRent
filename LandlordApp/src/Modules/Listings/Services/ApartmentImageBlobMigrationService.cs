@@ -74,7 +74,7 @@ public sealed class ApartmentImageBlobMigrationService
                     using (var original = new MemoryStream(bytes))
                         await _storage.UploadAsync(FileStorageContainers.ApartmentImages, key, original, contentType, ct);
 
-                    var thumbBytes = await ImageThumbnailFactory.TryBuildWebpThumbnailAsync(bytes, ct);
+                    var thumbBytes = ImageThumbnailFactory.TryBuildWebpThumbnail(bytes);
                     if (thumbBytes is not null)
                     {
                         var thumbKey = ImageThumbnailFactory.DeriveThumbnailKey(key);

@@ -19,10 +19,11 @@ import {
     TrendingUp as TrendingUpIcon,
     Calculate as CalculateIcon,
     CheckCircle as CheckCircleIcon,
-    Error as ErrorIcon,
+    Info as InfoIcon,
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { machineLearningApi, PricePredictionRequest, PricePredictionResponse } from '../../shared/api/machineLearning';
+import PriceEstimateBasis from '../../components/PriceEstimateBasis';
 
 export const PricePredictorPage: React.FC = () => {
     const { t } = useTranslation(['machineLearning']);
@@ -38,54 +39,51 @@ export const PricePredictorPage: React.FC = () => {
     });
     const [prediction, setPrediction] = useState<PricePredictionResponse | null>(null);
     const [loading, setLoading] = useState(false);
-    const [modelTrained, setModelTrained] = useState(false);
-    const [checkingModel, setCheckingModel] = useState(true);
+    const [failed, setFailed] = useState(false);
+    // Whether any estimate can be made yet (enough published rentals, or a trained model).
+    const [canPredict, setCanPredict] = useState(false);
+    const [checking, setChecking] = useState(true);
 
     useEffect(() => {
-        checkModelStatus();
+        machineLearningApi.canPredict()
+            .then(setCanPredict)
+            .catch(() => setCanPredict(false))
+            .finally(() => setChecking(false));
     }, []);
-
-    const checkModelStatus = async () => {
-        try {
-            setCheckingModel(true);
-            const isTrained = await machineLearningApi.isModelTrained();
-            setModelTrained(isTrained);
-        } catch (error) {
-            console.error('Error checking model status:', error);
-        } finally {
-            setCheckingModel(false);
-        }
-    };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!modelTrained) {
-            return;
-        }
-
+        if (!canPredict) return;
         try {
             setLoading(true);
-            const result = await machineLearningApi.predictPrice(formData);
-            setPrediction(result);
-        } catch (error) {
-            console.error('Error predicting price:', error);
+            setFailed(false);
+            setPrediction(await machineLearningApi.predictPrice(formData));
+        } catch {
+            setFailed(true);
         } finally {
             setLoading(false);
         }
     };
 
-    const handleChange = (field: keyof PricePredictionRequest, value: any) => {
+    const handleChange = (field: keyof PricePredictionRequest, value: string | number | boolean) => {
         setFormData(prev => ({ ...prev, [field]: value }));
-        setPrediction(null); // Clear previous prediction
+        setPrediction(null);
     };
 
-    if (checkingModel) {
+    if (checking) {
         return (
             <Container maxWidth="lg" sx={{ py: 4, display: 'flex', justifyContent: 'center' }}>
                 <CircularProgress />
             </Container>
         );
     }
+
+    const features: Array<[keyof PricePredictionRequest, string]> = [
+        ['isFurnished', 'pricePredictor.furnished'],
+        ['hasBalcony', 'pricePredictor.balcony'],
+        ['hasParking', 'pricePredictor.parking'],
+        ['hasElevator', 'pricePredictor.elevator'],
+    ];
 
     return (
         <Container maxWidth="lg" sx={{ py: 4 }}>
@@ -99,21 +97,17 @@ export const PricePredictorPage: React.FC = () => {
                 </Typography>
             </Box>
 
-            {!modelTrained && (
-                <Alert
-                    severity="warning"
-                    icon={<ErrorIcon />}
-                    sx={{ mb: 3 }}
-                >
-                    {t('pricePredictor.modelNotTrained')}
+            {!canPredict && (
+                <Alert severity="info" icon={<InfoIcon />} sx={{ mb: 3 }}>
+                    {t('pricePredictor.notAvailable')}
                 </Alert>
             )}
 
             <Grid container spacing={3}>
                 <Grid item xs={12} md={7}>
                     <Paper sx={{ p: 3 }}>
-                        <Typography variant="h6" gutterBottom>
-                            Apartment Details
+                        <Typography variant="h6" component="h2" gutterBottom>
+                            {t('pricePredictor.details')}
                         </Typography>
                         <Divider sx={{ mb: 3 }} />
 
@@ -126,7 +120,7 @@ export const PricePredictorPage: React.FC = () => {
                                         value={formData.city}
                                         onChange={(e) => handleChange('city', e.target.value)}
                                         required
-                                        disabled={!modelTrained}
+                                        disabled={!canPredict}
                                     />
                                 </Grid>
 
@@ -139,7 +133,7 @@ export const PricePredictorPage: React.FC = () => {
                                         onChange={(e) => handleChange('numberOfRooms', parseInt(e.target.value))}
                                         inputProps={{ min: 1, max: 10 }}
                                         required
-                                        disabled={!modelTrained}
+                                        disabled={!canPredict}
                                     />
                                 </Grid>
 
@@ -150,57 +144,30 @@ export const PricePredictorPage: React.FC = () => {
                                         label={t('pricePredictor.size')}
                                         value={formData.sizeSquareMeters}
                                         onChange={(e) => handleChange('sizeSquareMeters', parseInt(e.target.value))}
-                                        inputProps={{ min: 20, max: 500 }}
+                                        inputProps={{ min: 10, max: 500 }}
                                         required
-                                        disabled={!modelTrained}
+                                        disabled={!canPredict}
                                     />
                                 </Grid>
 
                                 <Grid item xs={12}>
                                     <Typography variant="subtitle2" gutterBottom sx={{ mt: 1 }}>
-                                        Features
+                                        {t('pricePredictor.features')}
                                     </Typography>
                                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                                        <FormControlLabel
-                                            control={
-                                                <Checkbox
-                                                    checked={formData.isFurnished}
-                                                    onChange={(e) => handleChange('isFurnished', e.target.checked)}
-                                                    disabled={!modelTrained}
-                                                />
-                                            }
-                                            label={t('pricePredictor.furnished')}
-                                        />
-                                        <FormControlLabel
-                                            control={
-                                                <Checkbox
-                                                    checked={formData.hasBalcony}
-                                                    onChange={(e) => handleChange('hasBalcony', e.target.checked)}
-                                                    disabled={!modelTrained}
-                                                />
-                                            }
-                                            label={t('pricePredictor.balcony')}
-                                        />
-                                        <FormControlLabel
-                                            control={
-                                                <Checkbox
-                                                    checked={formData.hasParking}
-                                                    onChange={(e) => handleChange('hasParking', e.target.checked)}
-                                                    disabled={!modelTrained}
-                                                />
-                                            }
-                                            label={t('pricePredictor.parking')}
-                                        />
-                                        <FormControlLabel
-                                            control={
-                                                <Checkbox
-                                                    checked={formData.hasElevator}
-                                                    onChange={(e) => handleChange('hasElevator', e.target.checked)}
-                                                    disabled={!modelTrained}
-                                                />
-                                            }
-                                            label={t('pricePredictor.elevator')}
-                                        />
+                                        {features.map(([field, label]) => (
+                                            <FormControlLabel
+                                                key={field}
+                                                control={
+                                                    <Checkbox
+                                                        checked={Boolean(formData[field])}
+                                                        onChange={(e) => handleChange(field, e.target.checked)}
+                                                        disabled={!canPredict}
+                                                    />
+                                                }
+                                                label={t(label)}
+                                            />
+                                        ))}
                                     </Box>
                                 </Grid>
 
@@ -211,12 +178,13 @@ export const PricePredictorPage: React.FC = () => {
                                         color="primary"
                                         size="large"
                                         fullWidth
-                                        disabled={loading || !modelTrained}
+                                        disabled={loading || !canPredict}
                                         startIcon={loading ? <CircularProgress size={20} /> : <CalculateIcon />}
                                         sx={{ mt: 2 }}
                                     >
-                                        {loading ? 'Calculating...' : t('pricePredictor.predict')}
+                                        {loading ? t('pricePredictor.calculating') : t('pricePredictor.predict')}
                                     </Button>
+                                    {failed && <Alert severity="error" sx={{ mt: 2 }}>{t('pricePredictor.error')}</Alert>}
                                 </Grid>
                             </Grid>
                         </form>
@@ -224,54 +192,36 @@ export const PricePredictorPage: React.FC = () => {
                 </Grid>
 
                 <Grid item xs={12} md={5}>
-                    {prediction ? (
-                        <Card
-                            sx={{
-                                bgcolor: 'primary.main',
-                                color: 'primary.contrastText',
-                                position: 'sticky',
-                                top: 100,
-                            }}
-                        >
+                    {prediction && prediction.method !== 'unavailable' ? (
+                        <Card sx={{ bgcolor: 'primary.main', color: 'primary.contrastText', position: 'sticky', top: 100 }}>
                             <CardContent sx={{ textAlign: 'center', py: 4 }}>
                                 <CheckCircleIcon sx={{ fontSize: 60, mb: 2 }} />
-                                <Typography variant="h6" gutterBottom>
+                                <Typography variant="h6" component="h2" gutterBottom>
                                     {t('pricePredictor.predictedPrice')}
                                 </Typography>
-                                <Typography variant="h2" sx={{ fontWeight: 'bold', my: 3 }}>
-                                    €{prediction.predictedPrice.toLocaleString()}
+                                <Typography variant="h2" sx={{ fontWeight: 'bold', my: 2 }}>
+                                    €{Math.round(prediction.predictedPrice).toLocaleString()}
                                 </Typography>
-                                <Typography variant="body2" sx={{ opacity: 0.9 }}>
-                                    per month
+                                <Typography variant="body2" sx={{ opacity: 0.9, mb: 2 }}>
+                                    {t('pricePredictor.perMonth')}
                                 </Typography>
-                                {prediction.confidence && (
-                                    <Box sx={{ mt: 3, pt: 3, borderTop: 1, borderColor: 'primary.light' }}>
-                                        <Typography variant="body2" sx={{ opacity: 0.9 }}>
-                                            {t('pricePredictor.confidence')}
-                                        </Typography>
-                                        <Typography variant="h5" sx={{ mt: 1 }}>
-                                            {(prediction.confidence * 100).toFixed(1)}%
-                                        </Typography>
-                                    </Box>
-                                )}
+                                <Box sx={{ pt: 2, borderTop: 1, borderColor: 'primary.light' }}>
+                                    <PriceEstimateBasis estimate={prediction} color="primary.contrastText" />
+                                </Box>
                             </CardContent>
                         </Card>
+                    ) : prediction ? (
+                        <Alert severity="info" sx={{ position: 'sticky', top: 100 }}>
+                            {t('pricePredictor.unavailable')}
+                        </Alert>
                     ) : (
-                        <Paper
-                            sx={{
-                                p: 4,
-                                textAlign: 'center',
-                                bgcolor: 'background.default',
-                                position: 'sticky',
-                                top: 100,
-                            }}
-                        >
+                        <Paper sx={{ p: 4, textAlign: 'center', bgcolor: 'background.default', position: 'sticky', top: 100 }}>
                             <CalculateIcon sx={{ fontSize: 80, color: 'text.disabled', mb: 2 }} />
-                            <Typography variant="h6" color="text.secondary" gutterBottom>
-                                Ready to Predict
+                            <Typography variant="h6" component="h2" color="text.secondary" gutterBottom>
+                                {t('pricePredictor.readyTitle')}
                             </Typography>
                             <Typography variant="body2" color="text.secondary">
-                                Fill in the apartment details and click predict to see the estimated price
+                                {t('pricePredictor.readyHint')}
                             </Typography>
                         </Paper>
                     )}

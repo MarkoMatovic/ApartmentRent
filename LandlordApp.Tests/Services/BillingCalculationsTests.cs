@@ -150,10 +150,14 @@ public class BillingMathTests
     [InlineData(500, 1, new[] { 500.0 })]
     public void Split_GivesEqualPartsThatAddUpToTheAmount(double amount, int parts, double[] expected)
     {
-        var result = BillingMath.Split((decimal)amount, parts);
+        // Attributes cannot hold decimals. Since .NET 11 a double converts to decimal with every binary
+        // digit (3.34 -> 3.33999999999999985...), so the amounts are rounded back to cents.
+        static decimal Money(double value) => Math.Round((decimal)value, 2);
 
-        result.Should().Equal(expected.Select(e => (decimal)e));
-        result.Sum().Should().Be((decimal)amount);
+        var result = BillingMath.Split(Money(amount), parts);
+
+        result.Should().Equal(expected.Select(Money));
+        result.Sum().Should().Be(Money(amount));
     }
 
     [Fact]

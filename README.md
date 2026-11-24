@@ -1,6 +1,6 @@
 # Landlord App
 
-Full-stack platforma za iznajmljivanje stanova i traženje cimera. Backend u .NET 10, frontend u React + TypeScript.
+Full-stack platforma za iznajmljivanje stanova i traženje cimera. Backend u .NET 11, frontend u React + TypeScript.
 
 ---
 
@@ -8,7 +8,7 @@ Full-stack platforma za iznajmljivanje stanova i traženje cimera. Backend u .NE
 
 | Layer | Tehnologija |
 |---|---|
-| Backend | .NET 10, Entity Framework Core, SignalR, Hangfire, ML.NET |
+| Backend | .NET 11, Entity Framework Core, SignalR, Hangfire, ML.NET |
 | Frontend | React 18, TypeScript, Vite, Material-UI, React Query |
 | Baza | SQL Server (višestruki DbContext-i po modulu) |
 | Auth | JWT + Refresh Token (httpOnly cookie) |
@@ -22,7 +22,7 @@ Full-stack platforma za iznajmljivanje stanova i traženje cimera. Backend u .NE
 ## Pokretanje — Backend
 
 ### Preduslovi
-- .NET 10 SDK
+- .NET 11 SDK
 - SQL Server (lokalni ili Docker)
 
 ### Konfiguracija
@@ -98,7 +98,7 @@ Landlord/
 │           ├── Analytics/        # Analitika i praćenje
 │           ├── Payments/         # Integracija plaćanja
 │           ├── Reviews/          # Ocjene i recenzije
-│           └── MachineLearning/  # ML.NET (preporuke, predviđanje)
+│           └── MachineLearning/  # procena kirije (ML.NET), slaganje cimera, pametna pretraga
 └── front-land/                   # React Frontend
     └── src/
         ├── pages/                # Stranice (30+)
@@ -116,13 +116,27 @@ Landlord/
 ## Ključne funkcionalnosti
 
 - Oglasi stanova (pretraga, filteri, mape, omiljeni)
-- Profili cimera s ML.NET match score
+- Profili cimera sa procentom slaganja (bodovanje po pravilima: budžet, način života, navike, lokacija)
 - Real-time chat putem SignalR
 - Sistem zakazivanja posjeta
 - Prijave na oglase s praćenjem statusa
 - Premium pretplata s naprednom analitikom
-- Prediktor cijena (ML.NET)
+- Procena kirije: dok ima malo oglasa, iz kirije po m² sličnih oglasa (medijana i raspon); od 200 oglasa
+  ML.NET model, ali samo ako u unakrsnoj validaciji objašnjava bar polovinu razlika u cenama (R² ≥ 0,5).
+  Model se čuva van deploy-a (`ML:ModelBasePath`, podrazumevano lokalni folder sa podacima, na Azure-u pod `/home`)
+  i nije u gitu.
 - Višejezična podrška (SR/EN/DE/RU)
+- Pametna pretraga po opisu („svetao stan sa terasom blizu fakulteta“), na sva četiri jezika
+
+### Pametna pretraga (semantička)
+
+Model **multilingual-e5-small** (MIT licenca) radi u samoj aplikaciji preko ONNX Runtime-a, bez plaćenih servisa.
+Pri prvom pokretanju aplikacija sama preuzme model (~120 MB) sa Hugging Face-a, proveri SHA-256 i sačuva ga u
+lokalni folder sa podacima korisnika (na Azure App Service-u pod `/home`, pa ostaje između restartova i deploy-a).
+Dok model nije spreman, polje za pretragu se ne prikazuje. Posao `apartment-embeddings` (Hangfire, na 10 minuta)
+pravi vektore za oglase koji ih nemaju. Podešavanja su u sekciji `SemanticSearch` (`Enabled`, `ModelDirectory`).
+Testovi nikad ne preuzimaju model; test sa pravim modelom se pokreće ako je postavljena promenljiva
+`TURENTAJ_E5_MODEL_DIR` (folder sa `model_int8.onnx` i `tokenizer.json`).
 
 ---
 

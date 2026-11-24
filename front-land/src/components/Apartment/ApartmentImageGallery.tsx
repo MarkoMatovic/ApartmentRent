@@ -8,6 +8,8 @@ import {
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { ApartmentImage } from '../../shared/types/apartment';
+import { roommateBadgeSx } from './roommateBadge';
+import { showImageFallback } from '../../shared/utils/imageFallback';
 
 interface ApartmentImageGalleryProps {
   images?: ApartmentImage[];
@@ -64,9 +66,7 @@ const ApartmentImageGallery: React.FC<ApartmentImageGalleryProps> = ({
               objectFit: 'cover',
               transition: 'opacity 0.3s ease',
             }}
-            onError={(e: any) => {
-              e.target.src = 'https://via.placeholder.com/800x600?text=Image+Not+Found';
-            }}
+            onError={showImageFallback}
           />
         ) : (
           <Box
@@ -95,22 +95,7 @@ const ApartmentImageGallery: React.FC<ApartmentImageGalleryProps> = ({
               icon={<PeopleIcon />}
               label={t('lookingForRoommate', { defaultValue: 'Looking for Roommate' })}
               size="medium"
-              sx={{
-                bgcolor: 'success.main',
-                color: 'white',
-                fontWeight: 600,
-                fontSize: '0.9rem',
-                px: 1,
-                animation: 'blink 2s ease-in-out infinite',
-                '@keyframes blink': {
-                  '0%, 100%': {
-                    opacity: 1,
-                  },
-                  '50%': {
-                    opacity: 0.6,
-                  },
-                },
-              }}
+              sx={{ ...roommateBadgeSx, fontSize: '0.9rem', px: 1 }}
             />
           </Box>
         )}
@@ -247,9 +232,7 @@ const ApartmentImageGallery: React.FC<ApartmentImageGalleryProps> = ({
                   height: '100%',
                   objectFit: 'cover',
                 }}
-                onError={(e: any) => {
-                  e.target.src = 'https://via.placeholder.com/100x80?text=Error';
-                }}
+                onError={showImageFallback}
               />
             </Box>
           ))}

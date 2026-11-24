@@ -7,6 +7,7 @@
   "send": "Отправить",
   "online": "В сети",
   "offline": "Не в сети – сообщения будут доставлены при подключении",
+  "personOffline": "Не в сети",
   "newMessage": "Новое сообщение",
   "conversations": "Разговоры",
   "noConversations": "Нет разговоров",
@@ -117,5 +118,6 @@
   "leftGroup": "Вы покинули общий чат",
   "groupOpenFailed": "Не удалось открыть общий чат",
   "groupEmpty": "В этом чате пока нет сообщений",
-  "groupSenderYou": "Вы"
+  "groupSenderYou": "Вы",
+  "backToConversations": "Назад к разговорам"
 }

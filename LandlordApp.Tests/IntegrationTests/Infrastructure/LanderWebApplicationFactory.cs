@@ -43,6 +43,10 @@ public class LanderWebApplicationFactory : WebApplicationFactory<Program>
                 ["Redis:Configuration"]               = "",  // empty → skip Redis
                 ["Security:MaxFailedLoginAttempts"]   = "5",
                 ["Security:LockoutMinutes"]           = "15",
+                // Never download the real semantic search model in tests
+                ["SemanticSearch:Enabled"]            = "false",
+                // The price model is written here, not into the local data folder of whoever runs the tests
+                ["ML:ModelBasePath"]                  = Path.Combine(Path.GetTempPath(), "turentaj-it-price-model", Guid.NewGuid().ToString("N")),
             }));
 
         builder.ConfigureServices(services =>

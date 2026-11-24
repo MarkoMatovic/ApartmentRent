@@ -22,6 +22,7 @@ import {
   SCHEDULE_ICONS, SCHEDULE_KEYS,
 } from '../shared/types/roommate';
 import RoommateCard from '../components/Roommate/RoommateCard';
+import RoomsOffered from '../components/Roommate/RoomsOffered';
 
 const FilterChip: React.FC<{
   label: string; active: boolean; onClick: () => void;
@@ -44,6 +45,8 @@ const RoommateListPage: React.FC = () => {
 
   const [filters, setFilters] = useState<RoommateFilters>({
     location: searchParams.get('location') || '',
+    // Opened from a listing ("interested roommates"): only people who named that apartment.
+    apartmentId: Number(searchParams.get('apartmentId')) || undefined,
     minBudget: undefined, maxBudget: undefined,
     smokingAllowed: undefined, petFriendly: undefined, lifestyle: undefined,
   });
@@ -60,7 +63,7 @@ const RoommateListPage: React.FC = () => {
   const activeCount = [
     filters.location, filters.minBudget, filters.maxBudget,
     filters.smokingAllowed, filters.petFriendly, filters.lifestyle,
-    filters.workSchedule,
+    filters.workSchedule, filters.apartmentId,
   ].filter(v => v !== undefined && v !== '' && v !== null).length;
 
   const { data: roommates, isLoading } = useQuery({
@@ -121,6 +124,20 @@ const RoommateListPage: React.FC = () => {
           </Button>
         )}
       </Box>
+
+      {filters.apartmentId && (
+        <Alert
+          severity="info"
+          sx={{ mb: 2, borderRadius: 2 }}
+          action={
+            <Button color="inherit" size="small" onClick={() => set('apartmentId', undefined)}>
+              {t('showEveryone')}
+            </Button>
+          }
+        >
+          {t('interestedInApartment')}
+        </Alert>
+      )}
 
       {/* Search + filter bar */}
       <Paper sx={{ p: 2, mb: 3, borderRadius: 3 }}>
@@ -191,6 +208,9 @@ const RoommateListPage: React.FC = () => {
           </Box>
         </Collapse>
       </Paper>
+
+      {/* Apartments where somebody already lives and is looking for a roommate */}
+      {!filters.apartmentId && <RoomsOffered city={filters.location} />}
 
       {/* Results header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexWrap: 'wrap', gap: 1 }}>

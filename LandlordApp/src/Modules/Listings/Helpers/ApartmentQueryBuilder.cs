@@ -33,6 +33,9 @@ public static class ApartmentQueryBuilder
         if (filters.IsImmediatelyAvailable.HasValue)
             query = query.Where(a => a.IsImmediatelyAvailable == filters.IsImmediatelyAvailable.Value);
 
+        if (filters.IsLookingForRoommate == true)
+            query = query.Where(a => a.IsLookingForRoommate);
+
         if (filters.AvailableFrom.HasValue)
             query = query.Where(a => a.AvailableFrom >= filters.AvailableFrom.Value);
 

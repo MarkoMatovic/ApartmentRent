@@ -84,6 +84,8 @@ public static class ApplicationServiceExtensions
         // Cross-module providers for Listings — isolate bounded context from raw DbContexts.
         services.AddScoped<IReviewStatsProvider, ReviewStatsProvider>();
         services.AddScoped<IListingsUserLookup, ListingsUserLookup>();
+        services.AddScoped<Lander.src.Modules.Listings.Services.IApartmentResidentLookup, Lander.src.Modules.Billing.Implementation.ApartmentResidentLookup>();
+        services.AddScoped<Lander.src.Modules.Listings.Services.IRoommateWantedService, Lander.src.Modules.Listings.Services.RoommateWantedService>();
 
         services.AddScoped<Lander.src.Infrastructure.Services.IAuditLogService, Lander.src.Infrastructure.Services.AuditLogService>();
         // Register ApartmentService under all three interfaces so consumers can inject
@@ -110,6 +112,8 @@ public static class ApplicationServiceExtensions
         services.AddScoped<Lander.src.Modules.Communication.Interfaces.IChatGroupService, Lander.src.Modules.Communication.Implementation.ChatGroupService>();
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<Lander.src.Modules.Analytics.Interfaces.IAnalyticsService, Lander.src.Modules.Analytics.Implementation.AnalyticsService>();
+        // The trained price model is loaded once and shared; the service around it is per request.
+        services.AddSingleton<Lander.src.Modules.MachineLearning.Services.PriceModelStore>();
         services.AddScoped<Lander.src.Modules.MachineLearning.Interfaces.IPricePredictionService, Lander.src.Modules.MachineLearning.Implementation.PricePredictionService>();
         services.AddScoped<Lander.src.Modules.MachineLearning.Interfaces.IRoommateMatchingService, Lander.src.Modules.MachineLearning.Implementation.RoommateMatchingService>();
 
@@ -203,7 +207,17 @@ public static class ApplicationServiceExtensions
         services.AddScoped<IReviewFavoriteService, ReviewFavoriteService>();
 
         // .NET 10 Feature: Vector Search for semantic apartment search
-        services.AddSingleton<Lander.src.Modules.MachineLearning.Services.SimpleEmbeddingService>();
+        // Semantic search: multilingual-e5-small run in the app (downloaded once, see EmbeddingModelOptions).
+        services.Configure<Lander.src.Modules.MachineLearning.Embeddings.EmbeddingModelOptions>(
+            configuration.GetSection(Lander.src.Modules.MachineLearning.Embeddings.EmbeddingModelOptions.Section));
+        services.AddHttpClient(Lander.src.Modules.MachineLearning.Embeddings.E5TextEmbedder.HttpClientName,
+            c => c.Timeout = TimeSpan.FromMinutes(15));
+        services.AddSingleton<Lander.src.Modules.MachineLearning.Embeddings.E5TextEmbedder>();
+        services.AddSingleton<Lander.src.Modules.MachineLearning.Embeddings.ITextEmbedder>(
+            sp => sp.GetRequiredService<Lander.src.Modules.MachineLearning.Embeddings.E5TextEmbedder>());
+        services.AddHostedService<Lander.src.Modules.MachineLearning.Embeddings.EmbeddingModelLoader>();
+        services.AddScoped<Lander.src.Modules.Listings.Services.ApartmentEmbeddingService>();
+        services.AddScoped<Lander.src.Modules.Listings.Services.SemanticSearchService>();
 
         // Appointment Booking System
         services.AddScoped<Lander.src.Modules.Appointments.Interfaces.IAppointmentService, Lander.src.Modules.Appointments.Implementation.AppointmentService>();

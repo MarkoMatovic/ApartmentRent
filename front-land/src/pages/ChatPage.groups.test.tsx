@@ -22,17 +22,26 @@ const signalR = vi.hoisted(() => ({
   groupsChanged: 0,
   newMessage: null as MessageDto | null,
   newGroupMessage: null as ChatGroupMessage | null,
+  watchedUserOnline: false,
+  watchedUserId: null as number | null,
+}));
+const actions = vi.hoisted(() => ({
+  blockUser: vi.fn(), unblockUser: vi.fn(), deleteConversation: vi.fn(), reportAbuse: vi.fn(),
 }));
 
 vi.mock('../api/messagesApi', () => ({ messagesApi: messages }));
+vi.mock('../shared/api/messages', () => ({ messagesApi: actions }));
 vi.mock('../shared/api/chatGroups', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../shared/api/chatGroups')>()),
   chatGroupsApi: groupsApi,
 }));
 vi.mock('../hooks/useMyPairing', () => ({ useMyPairing: () => ({ partner: pairing.partner }) }));
 vi.mock('../hooks/useChatSignalR', () => ({
-  useChatSignalR: () => ({
+  useChatSignalR: (_userId: number, watchedUserId: number | null) => {
+    signalR.watchedUserId = watchedUserId;
+    return {
     connected: true,
+    watchedUserOnline: signalR.watchedUserOnline,
     sendMessage: vi.fn().mockResolvedValue(true),
     markAsRead: vi.fn(),
     notifyTyping: vi.fn(),
@@ -41,7 +50,8 @@ vi.mock('../hooks/useChatSignalR', () => ({
     userTyping: null,
     newGroupMessage: signalR.newGroupMessage,
     groupsChanged: signalR.groupsChanged,
-  }),
+    };
+  },
 }));
 vi.mock('../shared/context/AuthContext', () => ({ useAuth: () => ({ user: { userId: 1 } }) }));
 vi.mock('../shared/context/NotificationContext', () => ({ useNotifications: () => notify }));
@@ -97,6 +107,11 @@ beforeEach(() => {
   signalR.groupsChanged = 0;
   signalR.newMessage = null;
   signalR.newGroupMessage = null;
+  signalR.watchedUserOnline = false;
+  signalR.watchedUserId = null;
+  actions.blockUser.mockResolvedValue(undefined);
+  actions.deleteConversation.mockResolvedValue(undefined);
+  actions.reportAbuse.mockResolvedValue(undefined);
   messages.getUserConversations.mockResolvedValue([landlordConversation, roommateConversation]);
   messages.getConversation.mockResolvedValue({ totalCount: 0, page: 1, pageSize: 50, messages: [] });
   messages.markAsRead.mockResolvedValue(undefined);
@@ -331,5 +346,82 @@ describe('ChatPage - live messages in a shared conversation', () => {
     rerender(<MemoryRouter initialEntries={['/chat']}><ChatPage /></MemoryRouter>);
 
     await waitFor(() => expect(groupsApi.getMine).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe('ChatPage - the conversation header', () => {
+  const openLazar = async () => {
+    renderChat();
+    fireEvent.click(await screen.findByText('Lazar Lazić'));
+    await screen.findByLabelText('common:moreOptions');
+  };
+
+  it('asks for the status of the person the conversation is with', async () => {
+    await openLazar();
+
+    expect(signalR.watchedUserId).toBe(LAZAR);
+  });
+
+  it('says the other person is offline even while our own connection is up', async () => {
+    signalR.watchedUserOnline = false;
+
+    await openLazar();
+
+    expect(screen.getByText('personOffline')).toBeInTheDocument();
+    expect(screen.queryByText('online')).not.toBeInTheDocument();
+  });
+
+  it('says the other person is online when they are', async () => {
+    signalR.watchedUserOnline = true;
+
+    await openLazar();
+
+    expect(screen.getByText('online')).toBeInTheDocument();
+  });
+
+  it('has a working "more" menu: block after confirming', async () => {
+    await openLazar();
+
+    fireEvent.click(screen.getByLabelText('common:moreOptions'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'blockUser' }));
+    fireEvent.click(screen.getByRole('button', { name: 'chat:confirm' }));
+
+    await waitFor(() => expect(actions.blockUser).toHaveBeenCalledWith(LAZAR));
+    fireEvent.click(screen.getByLabelText('common:moreOptions'));
+    expect(await screen.findByRole('menuitem', { name: 'unblockUser' })).toBeInTheDocument();
+  });
+
+  it('deletes the conversation after confirming, and it leaves the list', async () => {
+    await openLazar();
+
+    fireEvent.click(screen.getByLabelText('common:moreOptions'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'deleteConversation' }));
+    fireEvent.click(screen.getByRole('button', { name: 'chat:confirm' }));
+
+    await waitFor(() => expect(actions.deleteConversation).toHaveBeenCalledWith(LAZAR));
+    await waitFor(() => expect(screen.queryByText('Lazar Lazić')).not.toBeInTheDocument());
+  });
+
+  it('reports the latest message of the other person', async () => {
+    messages.getConversation.mockResolvedValue({
+      totalCount: 1, page: 1, pageSize: 50,
+      messages: [{ messageId: 42, senderId: LAZAR, receiverId: ANA, messageText: 'Ružna poruka', sentAt: new Date().toISOString(), isRead: true }],
+    });
+    await openLazar();
+
+    fireEvent.click(screen.getByLabelText('common:moreOptions'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'reportAbuse' }));
+    fireEvent.change(screen.getByLabelText('chat:reportReason'), { target: { value: 'Vređa me u porukama' } });
+    fireEvent.click(screen.getByRole('button', { name: 'chat:submit' }));
+
+    await waitFor(() => expect(actions.reportAbuse).toHaveBeenCalledWith(42, LAZAR, 'Vređa me u porukama'));
+  });
+
+  it('cannot report before the other person has written anything', async () => {
+    await openLazar();
+
+    fireEvent.click(screen.getByLabelText('common:moreOptions'));
+
+    expect(screen.getByRole('menuitem', { name: 'reportAbuse' })).toHaveAttribute('aria-disabled', 'true');
   });
 });

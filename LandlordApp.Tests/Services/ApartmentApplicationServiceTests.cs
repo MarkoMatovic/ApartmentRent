@@ -54,7 +54,7 @@ public class ApartmentApplicationServiceTests : IDisposable
         // Default apartment stub
         _mockApartmentService
             .Setup(x => x.GetApartmentByIdAsync(ApartmentId))
-            .ReturnsAsync(new GetApartmentDto { ApartmentId = ApartmentId, Title = "Test Apartment", LandlordId = LandlordUserId });
+            .ReturnsAsync(new GetApartmentDto { ApartmentId = ApartmentId, Title = "Test Apartment", LandlordId = LandlordUserId, IsActive = true });
 
         // Default apartment list for landlord
         _mockApartmentService
@@ -337,6 +337,20 @@ public class ApartmentApplicationServiceTests : IDisposable
         var act = async () => await _service.ApplyForApartmentAsync(TenantUserId, 999);
 
         // Assert
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage("Apartment not found");
+    }
+
+    [Fact]
+    public async Task ApplyForApartmentAsync_RentedApartmentShownOnlyAsATenantsRoommatePost_IsNotOpenForApplications()
+    {
+        _mockApartmentService.Setup(x => x.GetApartmentByIdAsync(998)).ReturnsAsync(new GetApartmentDto
+        {
+            ApartmentId = 998, Title = "Izdat stan", LandlordId = LandlordUserId, IsActive = false,
+            IsLookingForRoommate = true, RoommateSoughtByTenant = true,
+        });
+
+        var act = async () => await _service.ApplyForApartmentAsync(TenantUserId, 998);
+
         await act.Should().ThrowAsync<ArgumentException>().WithMessage("Apartment not found");
     }
 

@@ -46,7 +46,6 @@ public class MachineLearningControllerTests
         var response = new PricePredictionResponseDto
         {
             PredictedPrice = 500m,
-            ConfidenceScore = 85m,
             Message = "Prediction successful"
         };
         _mockPricePrediction.Setup(s => s.PredictPriceAsync(request))
@@ -149,27 +148,29 @@ public class MachineLearningControllerTests
     // ─── IsModelTrained ───────────────────────────────────────────────────────
 
     [Fact]
-    public void IsModelTrained_WhenTrained_ReturnsOkWithTrue()
+    public async Task IsModelTrained_WhenTrained_ReturnsOkWithTrue()
     {
         _mockPricePrediction.Setup(s => s.IsModelTrained()).Returns(true);
+        _mockPricePrediction.Setup(s => s.CanPredictAsync()).ReturnsAsync(true);
 
-        var result = _controller.IsModelTrained();
+        var result = await _controller.IsModelTrained();
 
         result.Result.Should().BeOfType<OkObjectResult>();
         var okResult = (OkObjectResult)result.Result!;
-        okResult.Value.Should().BeEquivalentTo(new { isTrained = true });
+        okResult.Value.Should().BeEquivalentTo(new { isTrained = true, canPredict = true });
     }
 
     [Fact]
-    public void IsModelTrained_WhenNotTrained_ReturnsOkWithFalse()
+    public async Task IsModelTrained_NoModelButEnoughListings_CanStillPredict()
     {
         _mockPricePrediction.Setup(s => s.IsModelTrained()).Returns(false);
+        _mockPricePrediction.Setup(s => s.CanPredictAsync()).ReturnsAsync(true);
 
-        var result = _controller.IsModelTrained();
+        var result = await _controller.IsModelTrained();
 
         result.Result.Should().BeOfType<OkObjectResult>();
         var okResult = (OkObjectResult)result.Result!;
-        okResult.Value.Should().BeEquivalentTo(new { isTrained = false });
+        okResult.Value.Should().BeEquivalentTo(new { isTrained = false, canPredict = true });
     }
 
     // ─── GetRoommateMatches ───────────────────────────────────────────────────
@@ -275,7 +276,6 @@ public class MachineLearningControllerTests
         var response = new PricePredictionResponseDto
         {
             PredictedPrice = 750m,
-            ConfidenceScore = 92m,
             Message = "High confidence prediction"
         };
         _mockPricePrediction.Setup(s => s.PredictPriceAsync(request))
@@ -287,7 +287,6 @@ public class MachineLearningControllerTests
             .Which.Value.Should().BeOfType<PricePredictionResponseDto>().Subject;
 
         value.PredictedPrice.Should().Be(750m);
-        value.ConfidenceScore.Should().BeInRange(0m, 100m);
         value.Message.Should().NotBeNullOrEmpty();
     }
 
@@ -297,7 +296,6 @@ public class MachineLearningControllerTests
         var response = new PricePredictionResponseDto
         {
             PredictedPrice = 400m,
-            ConfidenceScore = 70m,
             Message = "Prediction based on 200 similar apartments"
         };
         _mockPricePrediction.Setup(s => s.PredictPriceAsync(It.IsAny<PricePredictionRequestDto>()))

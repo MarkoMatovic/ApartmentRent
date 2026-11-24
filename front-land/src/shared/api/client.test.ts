@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
-import { apiClient, refreshAccessToken } from './client';
+import { apiClient, getFreshAccessToken, refreshAccessToken } from './client';
 import { getAccessToken, setAccessToken } from './tokenStore';
 
 type Handler = (config: InternalAxiosRequestConfig) => { status: number; data?: unknown };
@@ -74,5 +74,40 @@ describe('apiClient on 401', () => {
 
     expect(results.map(r => r.data)).toEqual(['/a', '/b', '/c']);
     expect(calls.filter(isRefresh)).toHaveLength(1);
+  });
+});
+
+/** A JWT that runs out in `seconds` (only the payload matters here). */
+const tokenExpiringIn = (seconds: number) =>
+  `h.${btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + seconds }))}.s`;
+
+describe('getFreshAccessToken', () => {
+  it('hands over the current token while it has enough time left', async () => {
+    const token = tokenExpiringIn(15 * 60);
+    setAccessToken(token);
+    const calls = serve(() => ({ status: 200, data: { accessToken: 'renewed' } }));
+
+    await expect(getFreshAccessToken(6 * 60)).resolves.toBe(token);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('renews first when the token runs out too soon', async () => {
+    setAccessToken(tokenExpiringIn(4 * 60));
+    const calls = serve(config => (isRefresh(config) ? { status: 200, data: { accessToken: 'renewed' } } : { status: 404 }));
+
+    await expect(getFreshAccessToken(6 * 60)).resolves.toBe('renewed');
+    expect(calls.filter(isRefresh)).toHaveLength(1);
+  });
+
+  it('falls back to the current token when renewing fails for a moment', async () => {
+    const token = tokenExpiringIn(60);
+    setAccessToken(token);
+    serve(() => ({ status: 503 }));
+
+    await expect(getFreshAccessToken(6 * 60)).resolves.toBe(token);
+  });
+
+  it('has nothing to hand over while nobody is signed in', async () => {
+    await expect(getFreshAccessToken(6 * 60)).resolves.toBeNull();
   });
 });

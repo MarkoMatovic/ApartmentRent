@@ -7,7 +7,7 @@ import { useAuth } from '../../shared/context/AuthContext';
 
 interface PremiumBlurProps {
   children: React.ReactNode;
-  requiredFeature: string;
+  requiredFeature: 'personalAnalytics' | 'landlordAnalytics';
 }
 
 const PremiumBlur: React.FC<PremiumBlurProps> = ({ children, requiredFeature }) => {
@@ -71,7 +71,7 @@ const PremiumBlur: React.FC<PremiumBlurProps> = ({ children, requiredFeature }) 
             {t('premium:lockedTitle') || 'Premium Funkcija'}
           </Typography>
           <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-            {String(t('premium:lockedMessage', { feature: requiredFeature }) || `Ova funkcija je dostupna samo za premium korisnike. ${requiredFeature}`)}
+            {String(t('premium:lockedMessage', { feature: requiredFeature === 'personalAnalytics' ? t('common:personalAnalytics') : '' }))}
           </Typography>
           <Button
             variant="contained"

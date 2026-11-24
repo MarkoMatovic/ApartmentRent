@@ -7,10 +7,12 @@ import { useNotifications } from '../shared/context/NotificationContext';
  * The chat page's view of the tab's live connection. It does not open a connection of its own: it uses
  * the one NotificationContext keeps for the bell, so a tab holds one connection, not two or three.
  */
-export const useChatSignalR = (userId: number | null) => {
+export const useChatSignalR = (userId: number | null, watchedUserId: number | null = null) => {
   const { liveConnection, liveConnected, liveReconnects } = useNotifications();
   const connection = userId ? liveConnection : null;
   const connected = !!connection && liveConnected;
+  // Whether the person of the open conversation is on the site (not whether WE are connected).
+  const [watchedUserOnline, setWatchedUserOnline] = useState(false);
 
   const [newMessage, setNewMessage] = useState<MessageDto | null>(null);
   // Ids of messages the other person has read. Accumulated (not a single value) because several
@@ -72,6 +74,25 @@ export const useChatSignalR = (userId: number | null) => {
     };
   }, [connection]);
 
+  // Ask once, then follow the pushes. A reconnect is a new connection that watches nobody, so it asks again.
+  useEffect(() => {
+    setWatchedUserOnline(false);
+    if (!connection || !connected || !watchedUserId) return;
+    let current = true;
+    const onPresence = (data: { userId: number; online: boolean }) => {
+      if (current && data.userId === watchedUserId) setWatchedUserOnline(!!data.online);
+    };
+    connection.on('PresenceChanged', onPresence);
+    connection.invoke<boolean>('WatchPresence', watchedUserId)
+      .then(online => { if (current) setWatchedUserOnline(!!online); })
+      .catch(() => { /* Unknown stays "offline": cosmetic, never blocks the chat. */ });
+    return () => {
+      current = false;
+      connection.off('PresenceChanged', onPresence);
+      connection.invoke('UnwatchPresence').catch(() => { /* the connection may already be gone */ });
+    };
+  }, [connection, connected, watchedUserId, liveReconnects]);
+
   // Whatever arrived while the connection was down is read from the server.
   useEffect(() => {
     if (liveReconnects > 0) setGroupsChanged(count => count + 1);
@@ -111,6 +132,7 @@ export const useChatSignalR = (userId: number | null) => {
 
   return {
     connected,
+    watchedUserOnline,
     sendMessage,
     markAsRead,
     notifyTyping,

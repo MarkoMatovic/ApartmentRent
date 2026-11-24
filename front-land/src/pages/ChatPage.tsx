@@ -19,8 +19,13 @@ import {
   Fade,
   Button,
   Tooltip,
+  Menu,
+  MenuItem,
+  ListItemIcon,
+  Divider,
   alpha,
-  useTheme
+  useTheme,
+  useMediaQuery
 } from '@mui/material';
 // One import per icon: the '@mui/icons-material' index pulls in thousands of modules.
 import SendIcon from '@mui/icons-material/Send';
@@ -31,6 +36,10 @@ import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
 import CircleIcon from '@mui/icons-material/Circle';
 import GroupAddIcon from '@mui/icons-material/GroupAdd';
 import GroupsIcon from '@mui/icons-material/Groups';
+import BlockIcon from '@mui/icons-material/Block';
+import ReportIcon from '@mui/icons-material/Report';
+import DeleteIcon from '@mui/icons-material/Delete';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useTranslation } from 'react-i18next';
 import { getApiErrorMessage } from '../shared/utils/apiError';
 import { messagesApi, ConversationDto, MessageDto } from '../api/messagesApi';
@@ -44,6 +53,9 @@ import { useAuth } from '../shared/context/AuthContext';
 import { useNotifications } from '../shared/context/NotificationContext';
 import { analyticsApi } from '../shared/api/analytics';
 import apiClient from '../shared/api/client';
+import { messagesApi as conversationActions } from '../shared/api/messages';
+import { ReportAbuseDialog } from '../components/Messages/ReportAbuseDialog';
+import { ConfirmDialog } from '../components/Messages/ConfirmDialog';
 
 const chatColors = {
   primary: '#0891b2',
@@ -75,6 +87,8 @@ const ChatPage: React.FC = () => {
   const { user } = useAuth();
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
+  // On a phone the list and the open chat do not fit side by side: one is shown at a time.
+  const isPhone = useMediaQuery(theme.breakpoints.down('md'));
   const [conversations, setConversations] = useState<ConversationDto[]>([]);
   const [selectedConversation, setSelectedConversation] = useState<ConversationDto | null>(null);
   const [messages, setMessages] = useState<MessageDto[]>([]);
@@ -97,6 +111,10 @@ const ChatPage: React.FC = () => {
   const [newBelowCount, setNewBelowCount] = useState(0);
   // First message the user had not read when opening the conversation: the "N unread" divider goes above it.
   const [firstUnreadMessageId, setFirstUnreadMessageId] = useState<number | null>(null);
+  // The "more" menu of the open conversation: block, report, delete.
+  const [actionsAnchor, setActionsAnchor] = useState<HTMLElement | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<'block' | 'delete' | null>(null);
   const [searchParams] = useSearchParams();
   const targetUserIdParam = searchParams.get('userId');
   const targetGroupParam = searchParams.get('group');
@@ -105,7 +123,8 @@ const ChatPage: React.FC = () => {
   const prefilledForApartmentRef = useRef(false);
 
   const currentUserId = user!.userId;
-  const { connected, sendMessage, markAsRead, newMessage, userTyping, readMessageIds, newGroupMessage, groupsChanged } = useChatSignalR(currentUserId);
+  const { connected, watchedUserOnline, sendMessage, markAsRead, newMessage, userTyping, readMessageIds, newGroupMessage, groupsChanged } =
+    useChatSignalR(currentUserId, selectedConversation?.otherUserId ?? null);
   const { partner } = useMyPairing();
   const { refreshUnreadMessagesCount, addNotification } = useNotifications();
 
@@ -250,9 +269,15 @@ const ChatPage: React.FC = () => {
     if (openingConversationRef.current && messages.length > 0) {
       openingConversationRef.current = false;
       // Jump to the first unread message if there is one, otherwise to the latest.
+      // Only the message list scrolls: scrollIntoView moved the whole page too, and the
+      // conversation header (who you are talking to) slid under the top bar.
       const divider = container.querySelector('[data-unread-divider]');
-      if (divider) divider.scrollIntoView({ block: 'center' });
-      else scrollToBottom();
+      if (divider) {
+        const offset = divider.getBoundingClientRect().top - container.getBoundingClientRect().top;
+        container.scrollTop += offset - container.clientHeight / 2;
+      } else {
+        scrollToBottom();
+      }
       return;
     }
 
@@ -478,6 +503,49 @@ const ChatPage: React.FC = () => {
     }
   };
 
+  const setBlocked = async (otherUserId: number, blocked: boolean) => {
+    try {
+      if (blocked) await conversationActions.blockUser(otherUserId);
+      else await conversationActions.unblockUser(otherUserId);
+      setConversations(prev => prev.map(c => (c.otherUserId === otherUserId ? { ...c, isBlocked: blocked } : c)));
+      setSelectedConversation(prev => (prev?.otherUserId === otherUserId ? { ...prev, isBlocked: blocked } : prev));
+      addNotification({ title: t(blocked ? 'userBlocked' : 'userUnblocked'), message: '', type: 'success' });
+    } catch (error) {
+      addNotification({ title: t('blockUser'), message: getApiErrorMessage(error, t), type: 'error' });
+    }
+  };
+
+  const deleteConversation = async (otherUserId: number) => {
+    try {
+      await conversationActions.deleteConversation(otherUserId);
+      setConversations(prev => prev.filter(c => c.otherUserId !== otherUserId));
+      setSelectedConversation(null);
+      setMessages([]);
+      addNotification({ title: t('conversationDeleted'), message: '', type: 'success' });
+    } catch (error) {
+      addNotification({ title: t('deleteConversation'), message: getApiErrorMessage(error, t), type: 'error' });
+    }
+  };
+
+  // Somebody who is typing is on the site, even before the presence answer has arrived.
+  const otherPersonOnline = watchedUserOnline
+    || (!!selectedConversation && userTyping === selectedConversation.otherUserId);
+
+  // A report points at a message of the other person: the latest one they sent.
+  const lastMessageFromOther = selectedConversation
+    ? [...messages].reverse().find(m => m.senderId === selectedConversation.otherUserId)
+    : undefined;
+
+  const submitReport = async (reason: string) => {
+    if (!selectedConversation || !lastMessageFromOther) return;
+    try {
+      await conversationActions.reportAbuse(lastMessageFromOther.messageId, selectedConversation.otherUserId, reason);
+      addNotification({ title: t('reportSubmitted'), message: '', type: 'success' });
+    } catch (error) {
+      addNotification({ title: t('reportAbuse'), message: getApiErrorMessage(error, t), type: 'error' });
+    }
+  };
+
   const formatTime = (dateString: string) => {
     const date = parseServerDate(dateString);
     const now = new Date();
@@ -543,6 +611,18 @@ const ChatPage: React.FC = () => {
     [messages, currentUserId, firstUnreadMessageId],
   );
 
+  const chatOpen = !!selectedGroup || !!selectedConversation;
+  const backToList = () => {
+    setSelectedConversation(null);
+    setSelectedGroupId(null);
+    setMessages([]);
+  };
+  const backButton = isPhone ? (
+    <IconButton onClick={backToList} aria-label={t('backToConversations')} sx={{ mr: 1 }}>
+      <ArrowBackIcon />
+    </IconButton>
+  ) : null;
+
   if (loading) {
     return (
       <Container maxWidth="xl" sx={{ py: 4, display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '80vh' }}>
@@ -552,11 +632,11 @@ const ChatPage: React.FC = () => {
   }
 
   return (
-    <Container maxWidth="xl" sx={{ py: 3, height: 'calc(100vh - 80px)' }}>
+    <Container maxWidth="xl" sx={{ py: { xs: 1, md: 3 }, px: { xs: 0, sm: 2 }, height: 'calc(100dvh - 80px)' }}>
       <Box sx={{
         display: 'flex',
         height: '100%',
-        gap: 2,
+        gap: { xs: 0, md: 2 },
         bgcolor: theme.palette.mode === 'dark' ? 'background.default' : '#f8fafc',
         borderRadius: 4,
         overflow: 'hidden',
@@ -566,8 +646,9 @@ const ChatPage: React.FC = () => {
         <Paper
           elevation={0}
           sx={{
-            width: 380,
-            display: 'flex',
+            width: { xs: '100%', md: 380 },
+            flexShrink: 0,
+            display: { xs: chatOpen ? 'none' : 'flex', md: 'flex' },
             flexDirection: 'column',
             borderRadius: 0,
             borderRight: `1px solid ${chatColors.borderColor}`,
@@ -776,11 +857,18 @@ const ChatPage: React.FC = () => {
         <Box
           sx={{
             flex: 1,
-            display: 'flex',
+            minWidth: 0,
+            display: { xs: chatOpen ? 'flex' : 'none', md: 'flex' },
             flexDirection: 'column',
             bgcolor: theme.palette.mode === 'dark' ? 'background.paper' : '#ffffff',
           }}
         >
+          {selectedGroup && isPhone && (
+            <Box sx={{ display: 'flex', alignItems: 'center', px: 1, py: 0.5, borderBottom: `1px solid ${chatColors.borderColor}` }}>
+              {backButton}
+              <Typography variant="body2" color="text.secondary">{t('backToConversations')}</Typography>
+            </Box>
+          )}
           {selectedGroup ? (
             <GroupChatPanel
               group={selectedGroup}
@@ -830,7 +918,8 @@ const ChatPage: React.FC = () => {
                 bgcolor: theme.palette.mode === 'dark' ? 'background.paper' : '#ffffff',
               }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
+                    {backButton}
                     <Box sx={{ position: 'relative' }}>
                       <Avatar
                         src={selectedConversation.otherUserProfilePicture || undefined}
@@ -844,7 +933,7 @@ const ChatPage: React.FC = () => {
                       >
                         {selectedConversation.otherUserName?.charAt(0).toUpperCase()}
                       </Avatar>
-                      {connected && (
+                      {otherPersonOnline && (
                         <CircleIcon
                           sx={{
                             position: 'absolute',
@@ -869,8 +958,8 @@ const ChatPage: React.FC = () => {
                           </Typography>
                         </Fade>
                       ) : (
-                        <Typography variant="caption" sx={{ color: connected ? chatColors.online : chatColors.textMuted }}>
-                          {connected ? t('online', 'Aktivan') : t('offline', 'Offline')}
+                        <Typography variant="caption" sx={{ color: otherPersonOnline ? chatColors.online : chatColors.textMuted }}>
+                          {otherPersonOnline ? t('online', 'Aktivan') : t('personOffline')}
                         </Typography>
                       )}
                     </Box>
@@ -904,9 +993,61 @@ const ChatPage: React.FC = () => {
                       </span>
                     </Tooltip>
                   )}
-                  <IconButton sx={{ color: chatColors.textMuted }}>
+                  <IconButton
+                    aria-label={t('common:moreOptions')}
+                    aria-haspopup="menu"
+                    onClick={(e) => setActionsAnchor(e.currentTarget)}
+                    sx={{ color: chatColors.textMuted }}
+                  >
                     <MoreVertIcon />
                   </IconButton>
+                  <Menu
+                    anchorEl={actionsAnchor}
+                    open={Boolean(actionsAnchor)}
+                    onClose={() => setActionsAnchor(null)}
+                    anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                    transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+                  >
+                    {selectedConversation.isBlocked ? (
+                      <MenuItem onClick={() => { setActionsAnchor(null); setBlocked(selectedConversation.otherUserId, false); }}>
+                        <ListItemIcon><BlockIcon fontSize="small" /></ListItemIcon>
+                        {t('unblockUser')}
+                      </MenuItem>
+                    ) : (
+                      <MenuItem onClick={() => { setActionsAnchor(null); setConfirmAction('block'); }}>
+                        <ListItemIcon><BlockIcon fontSize="small" /></ListItemIcon>
+                        {t('blockUser')}
+                      </MenuItem>
+                    )}
+                    <MenuItem
+                      disabled={!lastMessageFromOther}
+                      onClick={() => { setActionsAnchor(null); setReportOpen(true); }}
+                      sx={{ color: 'warning.main' }}
+                    >
+                      <ListItemIcon><ReportIcon fontSize="small" color="warning" /></ListItemIcon>
+                      {t('reportAbuse')}
+                    </MenuItem>
+                    <Divider />
+                    <MenuItem onClick={() => { setActionsAnchor(null); setConfirmAction('delete'); }} sx={{ color: 'error.main' }}>
+                      <ListItemIcon><DeleteIcon fontSize="small" color="error" /></ListItemIcon>
+                      {t('deleteConversation')}
+                    </MenuItem>
+                  </Menu>
+                  <ReportAbuseDialog
+                    open={reportOpen}
+                    onClose={() => setReportOpen(false)}
+                    onSubmit={submitReport}
+                    userName={selectedConversation.otherUserName}
+                  />
+                  <ConfirmDialog
+                    open={confirmAction !== null}
+                    onClose={() => setConfirmAction(null)}
+                    onConfirm={() => (confirmAction === 'block'
+                      ? setBlocked(selectedConversation.otherUserId, true)
+                      : deleteConversation(selectedConversation.otherUserId))}
+                    title={t(confirmAction === 'block' ? 'blockUser' : 'deleteConversation')}
+                    message={t(confirmAction === 'block' ? 'blockUserConfirm' : 'deleteConversationConfirm', { userName: selectedConversation.otherUserName })}
+                  />
                 </Box>
               </Box>
 
