@@ -81,14 +81,15 @@ public partial class MessageService : IMessageService
 
         var currentUserGuid = _httpContextAccessor.HttpContext?.User?.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        // Super-Like: validate sender has tokens (read-only check before transaction)
-        if (isSuperLike)
-        {
-            var senderUser = await _usersContext.Users.AsNoTracking()
-                .FirstOrDefaultAsync(u => u.UserId == senderId);
-            if (senderUser == null || senderUser.TokenBalance < 1)
-                throw new BusinessRuleException(BusinessErrorCodes.InsufficientTokens);
-        }
+        // A message to someone who does not exist was a 500 (foreign key); now it is a clean 404.
+        if (!await _usersContext.Users.AsNoTracking().AnyAsync(u => u.UserId == receiverId))
+            throw new NotFoundException("User", receiverId);
+
+        // Super-Like: the token is taken BEFORE the message is written, in one atomic UPDATE.
+        // Before, the balance was only read here and taken later by the outbox, so ten parallel
+        // requests with one token all passed the check and sent ten super-likes.
+        if (isSuperLike && !await TryTakeSuperLikeTokenAsync(senderId))
+            throw new BusinessRuleException(BusinessErrorCodes.InsufficientTokens);
 
         var callerGuid = Guid.TryParse(currentUserGuid, out var cg) ? cg : (Guid?)null;
         var safeText = HtmlSanitizationHelper.SanitizePlainText(messageText) ?? string.Empty;
@@ -109,25 +110,21 @@ public partial class MessageService : IMessageService
             ModifiedByGuid = callerGuid,
             ModifiedDate = DateTime.UtcNow
         };
-        // Outbox pattern: message + token deduction event are written atomically in one transaction.
-        // OutboxProcessorService picks up the event and deducts tokens from UsersContext separately,
-        // guaranteeing at-least-once delivery without a distributed transaction.
-        await _context.RunInTransactionAsync(async () =>
+        try
         {
-            _context.Messages.Add(message);
-
-            if (isSuperLike)
+            await _context.RunInTransactionAsync(async () =>
             {
-                _context.OutboxMessages.Add(new OutboxMessage
-                {
-                    EventType = "SuperLikeTokenDeduction",
-                    Payload = JsonSerializer.Serialize(new { UserId = senderId }),
-                    CreatedAt = DateTime.UtcNow
-                });
-            }
-
-            await _context.SaveEntitiesAsync();
-                    });
+                _context.Messages.Add(message);
+                await _context.SaveEntitiesAsync();
+            });
+        }
+        catch
+        {
+            // The message was not written: give the super-like token back.
+            if (isSuperLike)
+                await ReturnSuperLikeTokenAsync(senderId);
+            throw;
+        }
         var users = await _usersContext.Users.AsNoTracking()
             .Where(u => u.UserId == senderId || u.UserId == receiverId)
             .ToDictionaryAsync(u => u.UserId);
@@ -185,5 +182,42 @@ public partial class MessageService : IMessageService
             descriptor);
 
         return messageDto;
+    }
+
+    /// <summary>Takes one token in a single conditional UPDATE, so parallel requests cannot spend it twice.</summary>
+    private async Task<bool> TryTakeSuperLikeTokenAsync(int userId)
+    {
+        if (_usersContext.Database.IsRelational())
+            return await _usersContext.Database.ExecuteSqlRawAsync(
+                "UPDATE [UsersRoles].[Users] SET TokenBalance = TokenBalance - 1 WHERE UserId = {0} AND TokenBalance >= 1",
+                userId) == 1;
+
+        // InMemory provider (tests) has no SQL: same rule without the atomicity.
+        var user = await _usersContext.Users.FirstOrDefaultAsync(u => u.UserId == userId);
+        if (user is null || user.TokenBalance < 1) return false;
+        user.TokenBalance -= 1;
+        await _usersContext.SaveChangesAsync();
+        return true;
+    }
+
+    private async Task ReturnSuperLikeTokenAsync(int userId)
+    {
+        try
+        {
+            if (_usersContext.Database.IsRelational())
+            {
+                await _usersContext.Database.ExecuteSqlRawAsync(
+                    "UPDATE [UsersRoles].[Users] SET TokenBalance = TokenBalance + 1 WHERE UserId = {0}", userId);
+                return;
+            }
+            var user = await _usersContext.Users.FirstOrDefaultAsync(u => u.UserId == userId);
+            if (user is null) return;
+            user.TokenBalance += 1;
+            await _usersContext.SaveChangesAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Could not return a super-like token to user {UserId}", userId);
+        }
     }
 }

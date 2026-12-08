@@ -25,7 +25,7 @@ const FRAME_CLASS = 'paddle-checkout-frame';
  * Paddle event stream, not a redirect.
  */
 const PaddleCheckoutDialog: React.FC<PaddleCheckoutDialogProps> = ({ open, planId, apartmentId, onClose, onSuccess }) => {
-  const { t } = useTranslation();
+  const { t } = useTranslation('payments');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const openedTxnRef = useRef<string | null>(null);
@@ -38,11 +38,11 @@ const PaddleCheckoutDialog: React.FC<PaddleCheckoutDialogProps> = ({ open, planI
       } else if (event.name === 'checkout.closed') {
         onClose();
       } else if (event.name === 'checkout.error') {
-        setError('Došlo je do greške tokom plaćanja. Pokušajte ponovo.');
+        setError(t('checkoutError'));
       }
     });
     return unsubscribe;
-  }, [onSuccess, onClose]);
+  }, [onSuccess, onClose, t]);
 
   // Create the transaction and open the inline checkout whenever the dialog opens.
   useEffect(() => {
@@ -73,7 +73,7 @@ const PaddleCheckoutDialog: React.FC<PaddleCheckoutDialogProps> = ({ open, planI
         });
       } catch (err: unknown) {
         if (!cancelled) {
-          setError(getApiErrorMessage(err, t, {}, 'Plaćanje trenutno nije dostupno.'));
+          setError(getApiErrorMessage(err, t, {}, t('checkoutUnavailable')));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -86,8 +86,8 @@ const PaddleCheckoutDialog: React.FC<PaddleCheckoutDialogProps> = ({ open, planI
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pr: 1 }}>
-        Plaćanje
-        <IconButton onClick={onClose} aria-label="Zatvori" size="small">
+        {t('checkoutTitle')}
+        <IconButton onClick={onClose} aria-label={t('checkoutClose')} size="small">
           <CloseIcon />
         </IconButton>
       </DialogTitle>
@@ -95,14 +95,14 @@ const PaddleCheckoutDialog: React.FC<PaddleCheckoutDialogProps> = ({ open, planI
         {loading && (
           <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, py: 5 }}>
             <CircularProgress />
-            <Typography variant="body2" color="text.secondary">Priprema sigurnog plaćanja…</Typography>
+            <Typography variant="body2" color="text.secondary">{t('checkoutPreparing')}</Typography>
           </Box>
         )}
 
         {error && (
           <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, py: 4, textAlign: 'center' }}>
             <Typography color="error">{error}</Typography>
-            <Button variant="outlined" onClick={onClose}>Zatvori</Button>
+            <Button variant="outlined" onClick={onClose}>{t('checkoutClose')}</Button>
           </Box>
         )}
 

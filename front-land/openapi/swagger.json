@@ -4870,38 +4870,6 @@
         }
       }
     },
-    "/api/v1/auth/update-roommate-status": {
-      "post": {
-        "tags": [
-          "Users"
-        ],
-        "operationId": "UpdateRoommateStatus",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateRoommateStatusInputDto"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateRoommateStatusInputDto"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateRoommateStatusInputDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
     "/api/v1/auth/profile/{userId}": {
       "get": {
         "tags": [
@@ -5058,6 +5026,38 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/chat-background": {
+      "put": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "UpdateChatBackground",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatBackgroundInputDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatBackgroundInputDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatBackgroundInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
           }
         }
       }
@@ -5939,6 +5939,16 @@
           "otherUserId": {
             "type": "integer",
             "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChatBackgroundInputDto": {
+        "type": "object",
+        "properties": {
+          "background": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -7607,19 +7617,6 @@
         },
         "additionalProperties": false
       },
-      "UpdateRoommateStatusInputDto": {
-        "type": "object",
-        "properties": {
-          "userGuid": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "isLookingForRoommate": {
-            "type": "boolean"
-          }
-        },
-        "additionalProperties": false
-      },
       "UploadedImageDto": {
         "type": "object",
         "properties": {
@@ -7696,9 +7693,6 @@
           "isActive": {
             "type": "boolean"
           },
-          "isLookingForRoommate": {
-            "type": "boolean"
-          },
           "analyticsConsent": {
             "type": "boolean"
           },
@@ -7707,6 +7701,10 @@
           },
           "profileVisibility": {
             "type": "boolean"
+          },
+          "chatBackground": {
+            "type": "string",
+            "nullable": true
           },
           "isIncognito": {
             "type": "boolean"
@@ -7836,9 +7834,6 @@
           },
           "isActive": {
             "type": "boolean"
-          },
-          "isLookingForRoommate": {
-            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -7954,7 +7949,7 @@
   },
   "security": [
     {
-      "Bearer": [ ]
+      "Bearer": []
     }
   ]
 }

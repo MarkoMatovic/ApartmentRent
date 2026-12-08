@@ -146,6 +146,11 @@ public partial class MessageService
         return result.OrderByDescending(c => c.LastMessage?.SentAt).ToList();
     }
 
+    public Task<bool> HaveConversationAsync(int userId, int otherUserId) =>
+        _context.Messages.AsNoTracking().AnyAsync(m =>
+            (m.SenderId == userId && m.ReceiverId == otherUserId)
+            || (m.SenderId == otherUserId && m.ReceiverId == userId));
+
     public async Task<bool> IsMessageRecipientAsync(int messageId, int userId)
     {
         return await _context.Messages

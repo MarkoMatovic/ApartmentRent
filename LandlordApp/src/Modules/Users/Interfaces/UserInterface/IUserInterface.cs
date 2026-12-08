@@ -13,10 +13,11 @@ public interface IUserInterface
     Task<bool> DeleteUserAsync(DeleteUserInputDto deleteUserInputDto);
     Task ChangePasswordAsync(ChangePasswordInputDto changePasswordInputDto);
     Task<User?> GetUserByGuidAsync(Guid userGuid);
-    Task UpdateRoommateStatusAsync(UpdateRoommateStatusInputDto updateRoommateStatusInputDto);
     Task<UserProfileDto?> GetUserProfileAsync(int userId);
     Task<UserProfileDto> UpdateUserProfileAsync(int userId, UserProfileUpdateInputDto updateDto);
     Task<UserProfileDto> UpdatePrivacySettingsAsync(int userId, PrivacySettingsDto privacySettingsDto);
+    /// <summary>Remembers the chosen chat background (null = default). Throws ArgumentException for an unknown one.</summary>
+    Task UpdateChatBackgroundAsync(int userId, string? background);
     Task<UserExportDto> ExportUserDataAsync(int userId);
     Task UpgradeUserRoleAsync(int userId, string targetRoleName);
     Task SendVerificationEmailAsync(int userId);

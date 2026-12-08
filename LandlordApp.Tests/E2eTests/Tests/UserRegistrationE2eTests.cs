@@ -21,7 +21,7 @@ public class UserRegistrationE2eTests : E2eTestBase
     public async Task Register_WithValidData_Returns200()
     {
         var response = await new RegisterWithDetailsEndpoint(HttpClient)
-            .CallAsync("reg-new@e2e.com", "Password123!");
+            .CallAsync("reg-new@e2e.com", "Stanar#2026Kljuc");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -35,7 +35,7 @@ public class UserRegistrationE2eTests : E2eTestBase
         await Data.CreateUserAsync("reg-dup@e2e.com");
 
         var response = await new RegisterWithDetailsEndpoint(HttpClient)
-            .CallAsync("reg-dup@e2e.com", "Password123!");
+            .CallAsync("reg-dup@e2e.com", "Stanar#2026Kljuc");
 
         // Conflict or BadRequest depending on service implementation
         ((int)response.StatusCode).Should().BeGreaterThanOrEqualTo(400);
@@ -72,7 +72,7 @@ public class UserRegistrationE2eTests : E2eTestBase
     public async Task Register_InvalidEmail_ReturnsEmailInvalidCode()
     {
         var response = await new RegisterWithDetailsEndpoint(HttpClient)
-            .CallAsync("not-an-email", "Password123!");
+            .CallAsync("not-an-email", "Stanar#2026Kljuc");
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -276,7 +276,7 @@ public class UserRegistrationE2eTests : E2eTestBase
     [Fact]
     public async Task ChangePassword_WithWrongOldPassword_Returns4xx()
     {
-        var user   = await Data.CreateUserAsync("chpwd-wrong@e2e.com", password: "Correct123!");
+        var user   = await Data.CreateUserAsync("chpwd-wrong@e2e.com", password: "Ispravna#2026");
         var client = CreateAuthenticatedClient(user.UserId, user.UserGuid);
 
         var response = await new ChangePasswordEndpoint(client)
@@ -289,7 +289,7 @@ public class UserRegistrationE2eTests : E2eTestBase
     public async Task ChangePassword_WithWrongOldPassword_Returns422WithBusinessCode()
     {
         // A wrong current password is the caller's mistake, not a server fault (it used to be a 500).
-        var user   = await Data.CreateUserAsync("chpwd-code@e2e.com", password: "Correct123!");
+        var user   = await Data.CreateUserAsync("chpwd-code@e2e.com", password: "Ispravna#2026");
         var client = CreateAuthenticatedClient(user.UserId, user.UserGuid);
 
         var response = await new ChangePasswordEndpoint(client)

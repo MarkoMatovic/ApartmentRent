@@ -34,11 +34,6 @@ namespace Lander.src.Modules.Users.Dtos.InputDto
         public string OldPassword { get; set; } = string.Empty;
         public string NewPassword { get; set; } = string.Empty;
     }
-    public class UpdateRoommateStatusInputDto
-    {
-        public Guid UserGuid { get; set; }
-        public bool IsLookingForRoommate { get; set; }
-    }
     public class UserProfileUpdateInputDto
     {
         public string? FirstName { get; set; }

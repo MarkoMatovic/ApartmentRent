@@ -10,7 +10,8 @@
   "privacyData": "Datenschutz & Daten",
   "exportData": "Meine Daten exportieren",
   "allowAnalytics": "Analytik erlauben (Helfen Sie uns, die App zu verbessern)",
-  "saveChatHistory": "Chat-Verlauf speichern (Nachrichten 30 Tage aufbewahren)",
+  "saveChatHistory": "Chat-Verlauf anzeigen",
+  "chatRetentionHint": "Nachrichten werden 12 Monate nach der letzten Nachricht einer Unterhaltung automatisch gelöscht, und sofort, wenn Sie Ihr Konto löschen. Ausschalten blendet den alten Verlauf nur aus — gelöscht wird er dadurch nicht.",
   "profileVisibility": "Profilsichtbarkeit (Anderen erlauben, Sie zu finden)",
   "incognitoMode": "Inkognito-Modus",
   "incognitoDesc": "Angebote durchsuchen ohne in der Vermieter-Analyse zu erscheinen",
@@ -64,5 +65,11 @@
   "twoFactorSaved": "Ich habe sie gespeichert",
   "twoFactorEnabledSuccess": "Die zweistufige Anmeldung ist aktiviert.",
   "twoFactorDisabledSuccess": "Die zweistufige Anmeldung ist deaktiviert.",
-  "twoFactorMenu": "Zweistufige Anmeldung für die Verwaltung aktivieren"
+  "twoFactorMenu": "Zweistufige Anmeldung für die Verwaltung aktivieren",
+  "userNotFound": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
+  "accountDeactivated": "Konto deaktiviert. Sie werden abgemeldet.",
+  "privacyUpdateFailed": "Datenschutzeinstellungen konnten nicht gespeichert werden.",
+  "exportSuccess": "Daten wurden exportiert.",
+  "exportFailed": "Datenexport fehlgeschlagen.",
+  "passwordChanged": "Passwort wurde geändert."
 }

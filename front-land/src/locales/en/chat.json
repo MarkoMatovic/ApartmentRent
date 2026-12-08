@@ -117,5 +117,20 @@
   "groupOpenFailed": "Could not open the shared chat",
   "groupEmpty": "No messages in this chat yet",
   "groupSenderYou": "You",
-  "backToConversations": "Back to conversations"
+  "backToConversations": "Back to conversations",
+  "chat": "Chat",
+  "reason": "Reason",
+  "priorityTooltip": "Priority message — verified sender",
+  "save": "Save",
+  "chatBackground": "Chat background",
+  "backgroundNotSaved": "Background was not saved",
+  "backgrounds": {
+    "default": "Default",
+    "sky": "Sky",
+    "mint": "Mint",
+    "sand": "Sand",
+    "lavender": "Lavender",
+    "dots": "Dots",
+    "homes": "Houses"
+  }
 }

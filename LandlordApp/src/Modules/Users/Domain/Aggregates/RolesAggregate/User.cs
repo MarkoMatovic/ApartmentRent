@@ -27,12 +27,14 @@ namespace Lander.src.Modules.Users.Domain.Aggregates.RolesAggregate
         public string? TwoFactorRecoveryCodes { get; set; }
         /// <summary>Time step of the last accepted code: a code is never accepted twice.</summary>
         public long? TwoFactorLastStep { get; set; }
-        public bool IsLookingForRoommate { get; set; } = false;
 
         // Privacy Settings
         public bool AnalyticsConsent { get; set; } = true;
         public bool ChatHistoryConsent { get; set; } = true;
         public bool ProfileVisibility { get; set; } = true;
+
+        /// <summary>Chosen chat background (one of <see cref="Lander.Helpers.ChatBackgrounds.All"/>); null = the default.</summary>
+        public string? ChatBackground { get; set; }
 
         // Premium Features
         public bool HasPersonalAnalytics { get; set; } = false;

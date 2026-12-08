@@ -44,6 +44,29 @@ public class E2eWebApplicationFactory : WebApplicationFactory<Program>
     public E2eWebApplicationFactory(string connectionString)
     {
         _connectionString = connectionString;
+        EnsureTestWebRoot();
+    }
+
+    /// <summary>The page shell (index.html) the server hands out during the tests.</summary>
+    public const string TestIndexHtml =
+        "<!doctype html>\n<html lang=\"sr\">\n<head>\n  <meta charset=\"UTF-8\" />\n" +
+        "  <!--seo-->\n  <title>TuRentaj – test</title>\n  <meta name=\"description\" content=\"default\" />\n  <!--/seo-->\n" +
+        "</head>\n<body><div id=\"root\"></div></body>\n</html>\n";
+
+    /// <summary>
+    /// Program.cs serves the app from "&lt;current folder&gt;/wwwroot", which under <c>dotnet test</c> is the test
+    /// output folder. The shell is written there before the host starts, so the tests never depend on (or touch)
+    /// the API project's own wwwroot. Run from any other folder, nothing is written.
+    /// </summary>
+    private static void EnsureTestWebRoot()
+    {
+        static string Normalize(string path) => Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var current = Directory.GetCurrentDirectory();
+        if (!string.Equals(Normalize(current), Normalize(AppContext.BaseDirectory), StringComparison.OrdinalIgnoreCase)) return;
+
+        var webRoot = Path.Combine(current, "wwwroot");
+        Directory.CreateDirectory(webRoot);
+        File.WriteAllText(Path.Combine(webRoot, "index.html"), TestIndexHtml);
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -131,9 +154,9 @@ public class E2eWebApplicationFactory : WebApplicationFactory<Program>
                 .ReturnsAsync(new FavoriteResponse());
         MockReviews.Setup(g => g.CreateReviewAsync(It.IsAny<CreateReviewRequest>()))
                 .ReturnsAsync(new ReviewResponse());
-        MockReviews.Setup(g => g.GetReviewByIdAsync(It.IsAny<int>()))
+        MockReviews.Setup(g => g.GetReviewByIdAsync(It.IsAny<int>(), It.IsAny<int?>()))
                 .ReturnsAsync(new ReviewResponse());
-        MockReviews.Setup(g => g.GetReviewsByApartmentIdAsync(It.IsAny<int>()))
+        MockReviews.Setup(g => g.GetReviewsByApartmentIdAsync(It.IsAny<int>(), It.IsAny<int?>()))
                 .ReturnsAsync(new GetReviewsResponse());
         MockReviews.Setup(g => g.DeleteReviewAsync(It.IsAny<int>(), It.IsAny<string>()))
                 .ReturnsAsync(new DeleteResponse());

@@ -20,6 +20,12 @@
         "city": "Город",
         "price": "Цена",
         "viewCount": "Количество Просмотров",
-        "lastViewed": "Последний Просмотр"
+        "lastViewed": "Последний Просмотр",
+        "roommateActivity": "Активность по соседям",
+        "roommateViews": "Просмотры объявлений о соседях",
+        "searches": "Поиски",
+        "topViewedRoommates": "Самые просматриваемые объявления о соседях",
+        "roommate": "Сосед",
+        "recentSearches": "Недавние поиски"
     }
 }

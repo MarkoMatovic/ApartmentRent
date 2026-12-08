@@ -10,11 +10,12 @@ public class UserProfileDto
     public string? ProfilePicture { get; set; }
     public DateTime? DateOfBirth { get; set; }
     public bool IsActive { get; set; }
-    public bool IsLookingForRoommate { get; set; }
     public bool AnalyticsConsent { get; set; }
     public bool ChatHistoryConsent { get; set; }
     public bool ProfileVisibility { get; set; }
     public bool IsIncognito { get; set; }
+    /// <summary>Chosen chat background; null = the default (own profile only).</summary>
+    public string? ChatBackground { get; set; }
     public int TokenBalance { get; set; }
     public int? UserRoleId { get; set; }
     public string? RoleName { get; set; }

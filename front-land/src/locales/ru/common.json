@@ -97,5 +97,28 @@
   "moreOptions": "Другие действия",
   "menuGroupRenting": "Сдаю жильё",
   "menuGroupSearching": "Ищу жильё",
-  "menuGroupAccount": "Аккаунт и оплата"
+  "menuGroupAccount": "Аккаунт и оплата",
+  "saving": "Сохранение...",
+  "confirm": "Подтвердить",
+  "landlordNotes": "Заметка арендодателя",
+  "tenantNotes": "Заметка арендатора",
+  "viewDetails": "Посмотреть квартиру",
+  "all": "Все",
+  "loginRequired": "Войдите, чтобы просмотреть эту страницу.",
+  "errorLoadingApplications": "Не удалось загрузить заявки. Попробуйте ещё раз.",
+  "updateStatusFailed": "Не удалось изменить статус.",
+  "accessDenied": "Доступ запрещён",
+  "accessDeniedText": "У вашего аккаунта нет доступа к этой странице.",
+  "goBack": "Назад",
+  "pageTitle": {
+    "default": "TuRentaj – аренда квартир и соседи",
+    "apartments": "Квартиры",
+    "roommates": "Соседи",
+    "pricing": "Цены",
+    "support": "Поддержка",
+    "login": "Вход",
+    "register": "Регистрация",
+    "messages": "Сообщения",
+    "profile": "Профиль"
+  }
 }

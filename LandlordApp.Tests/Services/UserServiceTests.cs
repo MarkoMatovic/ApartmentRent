@@ -133,7 +133,7 @@ public class UserServiceTests : IDisposable
         var dto = new UserRegistrationInputDto
         {
             FirstName = "Ex", LastName = "User",
-            Email = "ex@test.com", Password = "Pass123!",
+            Email = "ex@test.com", Password = "Kljuc#2026Stan",
             DateOfBirth = new DateTime(1990, 1, 1)
         };
         var result = await _userService.RegisterUserAsync(dto);
@@ -145,11 +145,11 @@ public class UserServiceTests : IDisposable
     public async Task LoginUserAsync_ValidCredentials_ShouldReturnToken()
     {
         var user = MakeUser(email: "login@test.com");
-        user.Password = BCrypt.Net.BCrypt.HashPassword("TestPassword123");
+        user.Password = BCrypt.Net.BCrypt.HashPassword("Probni2026Kljuc");
         _context.Users.Add(user);
         await _context.SaveChangesAsync();
 
-        var result = await _userService.LoginUserAsync(new LoginUserInputDto { Email = "login@test.com", Password = "TestPassword123" });
+        var result = await _userService.LoginUserAsync(new LoginUserInputDto { Email = "login@test.com", Password = "Probni2026Kljuc" });
         result.Should().NotBeNull();
         result!.AccessToken.Should().NotBeNullOrEmpty();
         result.RefreshToken.Should().NotBeNullOrEmpty();
@@ -272,21 +272,6 @@ public class UserServiceTests : IDisposable
 
         var act = async () => await _userService.UpgradeUserRoleAsync(11, "NonExistent");
         await act.Should().ThrowAsync<Exception>();
-    }
-
-    [Fact]
-    public async Task UpdateRoommateStatusAsync_ShouldToggle()
-    {
-        var guid = Guid.NewGuid();
-        var user = MakeUser(email: "roomie@test.com");
-        user.UserGuid = guid;
-        user.IsLookingForRoommate = false;
-        _context.Users.Add(user);
-        await _context.SaveChangesAsync();
-
-        await _userService.UpdateRoommateStatusAsync(new UpdateRoommateStatusInputDto { UserGuid = guid, IsLookingForRoommate = true });
-        var dbUser = await _context.Users.FirstOrDefaultAsync(u => u.UserGuid == guid);
-        dbUser!.IsLookingForRoommate.Should().BeTrue();
     }
 
     // ─── Export & Security ───────────────────────────────────────────────────
@@ -439,7 +424,7 @@ public class UserServiceTests : IDisposable
         var result = await _userService.RegisterUserAsync(new UserRegistrationInputDto
         {
             FirstName = "Pic", LastName = "User",
-            Email = "reg-pic@test.com", Password = "Pass123!",
+            Email = "reg-pic@test.com", Password = "Kljuc#2026Stan",
             DateOfBirth = new DateTime(1990, 1, 1),
             ProfilePicture = ProfilePictureServiceTests.PhotoDataUrl(),
         });

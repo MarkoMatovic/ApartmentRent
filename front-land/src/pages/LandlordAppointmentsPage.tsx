@@ -63,7 +63,7 @@ const LandlordAppointmentsPage: React.FC = () => {
 
     const getStatusLabel = (status: AppointmentStatus) => {
         const statusName = typeof status === 'string' ? status : AppointmentStatus[status];
-        return t(`apartments:status.${statusName.toLowerCase()}`, { defaultValue: statusName });
+        return t(`appointments:status.${statusName.toLowerCase()}`, { defaultValue: statusName });
     };
 
     const handleOpenDialog = (appointment: AppointmentDto, action: 'confirm' | 'reject') => {
@@ -100,7 +100,7 @@ const LandlordAppointmentsPage: React.FC = () => {
     return (
         <Container maxWidth="lg" sx={{ py: 4 }}>
             <Typography variant="h4" component="h1" gutterBottom>
-                {t('apartments:landlordAppointments', { defaultValue: 'Appointment Requests' })}
+                {t('appointments:landlordAppointments', { defaultValue: 'Appointment Requests' })}
             </Typography>
 
             {appointments && appointments.length > 0 ? (
@@ -158,7 +158,7 @@ const LandlordAppointmentsPage: React.FC = () => {
                                                 size="small"
                                                 onClick={() => handleOpenDialog(appointment, 'confirm')}
                                             >
-                                                {t('apartments:confirmAppointmentAction', { defaultValue: 'Confirm' })}
+                                                {t('appointments:confirmAppointmentAction', { defaultValue: 'Confirm' })}
                                             </Button>
                                             <Button
                                                 variant="outlined"
@@ -166,7 +166,7 @@ const LandlordAppointmentsPage: React.FC = () => {
                                                 size="small"
                                                 onClick={() => handleOpenDialog(appointment, 'reject')}
                                             >
-                                                {t('apartments:rejectAppointment', { defaultValue: 'Reject' })}
+                                                {t('appointments:rejectAppointment', { defaultValue: 'Reject' })}
                                             </Button>
                                         </Box>
                                     )}
@@ -177,7 +177,7 @@ const LandlordAppointmentsPage: React.FC = () => {
                 </Grid>
             ) : (
                 <Alert severity="info" sx={{ mt: 3 }}>
-                    {t('apartments:noAppointments', { defaultValue: 'No appointment requests yet' })}
+                    {t('appointments:noAppointments', { defaultValue: 'No appointment requests yet' })}
                 </Alert>
             )}
 
@@ -185,8 +185,8 @@ const LandlordAppointmentsPage: React.FC = () => {
             <Dialog open={!!selectedAppointment} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
                 <DialogTitle>
                     {actionType === 'confirm'
-                        ? t('apartments:confirmAppointmentAction', { defaultValue: 'Confirm Appointment' })
-                        : t('apartments:rejectAppointment', { defaultValue: 'Reject Appointment' })}
+                        ? t('appointments:confirmAppointmentAction', { defaultValue: 'Confirm Appointment' })
+                        : t('appointments:rejectAppointment', { defaultValue: 'Reject Appointment' })}
                 </DialogTitle>
                 <DialogContent>
                     <TextField

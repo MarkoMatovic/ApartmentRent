@@ -1,3 +1,5 @@
+using Lander.src.Common.Validation;
+using Lander.src.Common.Exceptions;
 using System.Security.Claims;
 using Lander.src.Common;
 using Lander.src.Infrastructure.Services;
@@ -128,6 +130,8 @@ public class ApartmentApplicationService : IApartmentApplicationService
         // A tenant's roommate post is public while the listing is not, but the apartment is not for rent then.
         if (apartment == null || !apartment.IsActive)
             throw new ArgumentException("Apartment not found");
+        if (apartment.LandlordId == userId)
+            throw new BusinessRuleException(BusinessErrorCodes.CannotApplyOwnApartment);
 
         var application = new ApartmentApplication
         {
@@ -289,15 +293,13 @@ public class ApartmentApplicationService : IApartmentApplicationService
 
         if (application == null) return null;
 
-        // Verify Landlord owns this apartment
-        if (application.ApartmentId.HasValue)
-        {
-            var apartment = await _apartmentService.GetApartmentByIdAsync(application.ApartmentId.Value);
-            if (apartment == null || apartment.LandlordId != landlordUserId)
-            {
-                throw new UnauthorizedAccessException("User is not the landlord of this apartment.");
-            }
-        }
+        // Only the owner of the apartment may decide. This is the whole permission check (no role is
+        // required), so an application without an apartment belongs to nobody who could decide on it.
+        if (!application.ApartmentId.HasValue)
+            throw new UnauthorizedAccessException("User is not the landlord of this apartment.");
+        var ownedApartment = await _apartmentService.GetApartmentByIdAsync(application.ApartmentId.Value);
+        if (ownedApartment == null || ownedApartment.LandlordId != landlordUserId)
+            throw new UnauthorizedAccessException("User is not the landlord of this apartment.");
 
         application.Status = status;
         application.ModifiedDate = DateTime.UtcNow;

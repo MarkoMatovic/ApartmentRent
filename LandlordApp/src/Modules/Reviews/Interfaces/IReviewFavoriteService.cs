@@ -16,8 +16,8 @@ public interface IReviewFavoriteService
 {
     Task<FavoriteResponse> CreateFavoriteAsync(CreateFavoriteRequest request);
     Task<ReviewResponse> CreateReviewAsync(CreateReviewRequest request);
-    Task<ReviewResponse> GetReviewByIdAsync(int reviewId);
-    Task<GetReviewsResponse> GetReviewsByApartmentIdAsync(int apartmentId);
+    Task<ReviewResponse> GetReviewByIdAsync(int reviewId, int? viewerId = null);
+    Task<GetReviewsResponse> GetReviewsByApartmentIdAsync(int apartmentId, int? viewerId = null);
     Task<DeleteResponse> DeleteReviewAsync(int reviewId, string callerGuid);
     Task<DeleteResponse> DeleteFavoriteAsync(int favoriteId, string callerGuid);
     Task<GetFavoritesResponse> GetUserFavoritesAsync(int userId);

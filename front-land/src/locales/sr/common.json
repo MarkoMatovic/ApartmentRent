@@ -96,5 +96,28 @@
   "moreOptions": "Više opcija",
   "menuGroupRenting": "Izdajem stan",
   "menuGroupSearching": "Tražim smeštaj",
-  "menuGroupAccount": "Nalog i plaćanje"
+  "menuGroupAccount": "Nalog i plaćanje",
+  "saving": "Čuva se...",
+  "confirm": "Potvrdi",
+  "landlordNotes": "Napomena stanodavca",
+  "tenantNotes": "Napomena zakupca",
+  "viewDetails": "Pogledaj stan",
+  "all": "Sve",
+  "loginRequired": "Prijavite se da biste videli ovu stranicu.",
+  "errorLoadingApplications": "Prijave nije moguće učitati. Pokušajte ponovo.",
+  "updateStatusFailed": "Promena statusa nije uspela.",
+  "accessDenied": "Pristup nije dozvoljen",
+  "accessDeniedText": "Vaš nalog nema pristup ovoj stranici.",
+  "goBack": "Nazad",
+  "pageTitle": {
+    "default": "TuRentaj – stanovi za izdavanje i cimeri",
+    "apartments": "Stanovi",
+    "roommates": "Cimeri",
+    "pricing": "Cenovnik",
+    "support": "Podrška",
+    "login": "Prijava",
+    "register": "Registracija",
+    "messages": "Poruke",
+    "profile": "Profil"
+  }
 }

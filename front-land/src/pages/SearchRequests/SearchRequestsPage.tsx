@@ -146,8 +146,8 @@ export const SearchRequestsPage: React.FC = () => {
     };
 
     const handleSubmit = async () => {
-        if (!form.title.trim()) { setSubmitError('Title is required.'); return; }
-        if (!form.description.trim()) { setSubmitError('Description is required.'); return; }
+        if (!form.title.trim()) { setSubmitError(t('dialog.titleRequired')); return; }
+        if (!form.description.trim()) { setSubmitError(t('dialog.descriptionRequired')); return; }
 
         setSubmitting(true);
         setSubmitError('');
@@ -206,7 +206,7 @@ export const SearchRequestsPage: React.FC = () => {
                         {request.budget && (
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                 <EuroIcon fontSize="small" color="action" />
-                                <Typography variant="body2" color="text.secondary">Up to €{request.budget}</Typography>
+                                <Typography variant="body2" color="text.secondary">{t('card.upTo', { amount: request.budget })}</Typography>
                             </Box>
                         )}
                         {request.preferredMoveInDate && (
@@ -222,7 +222,7 @@ export const SearchRequestsPage: React.FC = () => {
                     {request.userName && (
                         <Box sx={{ mt: 2, pt: 2, borderTop: 1, borderColor: 'divider' }}>
                             <Typography variant="caption" color="text.secondary">
-                                Posted by: {request.userName}
+                                {t('card.postedBy', { name: request.userName })}
                             </Typography>
                         </Box>
                     )}
@@ -230,7 +230,7 @@ export const SearchRequestsPage: React.FC = () => {
 
                 <CardActions sx={{ justifyContent: 'space-between', px: 2, pb: 2 }}>
                     {user?.userId === request.userId ? (
-                        <Typography variant="caption" color="text.secondary">Your request</Typography>
+                        <Typography variant="caption" color="text.secondary">{t('card.yourRequest')}</Typography>
                     ) : (
                         <Button
                             size="small"
@@ -238,7 +238,7 @@ export const SearchRequestsPage: React.FC = () => {
                             color="primary"
                             onClick={() => handleContact(request)}
                         >
-                            {user ? 'Contact' : 'Login to Contact'}
+                            {user ? t('card.contact') : t('card.loginToContact')}
                         </Button>
                     )}
                     {showActions && (
@@ -315,24 +315,24 @@ export const SearchRequestsPage: React.FC = () => {
 
             {/* Create Dialog */}
             <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth>
-                <DialogTitle>New Search Request</DialogTitle>
+                <DialogTitle>{t('dialog.newRequestTitle')}</DialogTitle>
                 <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '16px !important' }}>
                     {submitError && <Alert severity="error">{submitError}</Alert>}
 
                     <FormControl fullWidth>
-                        <InputLabel>Type</InputLabel>
+                        <InputLabel>{t('dialog.type')}</InputLabel>
                         <Select
                             value={form.requestType}
-                            label="Type"
+                            label={t('dialog.type')}
                             onChange={e => setForm(f => ({ ...f, requestType: Number(e.target.value) as SearchRequestType }))}
                         >
-                            <MenuItem value={SearchRequestType.LookingForApartment}>Looking for Apartment</MenuItem>
-                            <MenuItem value={SearchRequestType.LookingForRoommate}>Looking for Roommate</MenuItem>
+                            <MenuItem value={SearchRequestType.LookingForApartment}>{t('lookingForApartment')}</MenuItem>
+                            <MenuItem value={SearchRequestType.LookingForRoommate}>{t('lookingForRoommate')}</MenuItem>
                         </Select>
                     </FormControl>
 
                     <TextField
-                        label="Title"
+                        label={t('dialog.title')}
                         required
                         fullWidth
                         value={form.title}
@@ -340,7 +340,7 @@ export const SearchRequestsPage: React.FC = () => {
                     />
 
                     <TextField
-                        label="Description"
+                        label={t('dialog.description')}
                         required
                         fullWidth
                         multiline
@@ -350,14 +350,14 @@ export const SearchRequestsPage: React.FC = () => {
                     />
 
                     <TextField
-                        label="City"
+                        label={t('dialog.city')}
                         fullWidth
                         value={form.city}
                         onChange={e => setForm(f => ({ ...f, city: e.target.value }))}
                     />
 
                     <TextField
-                        label="Budget (€)"
+                        label={t('dialog.budget')}
                         type="number"
                         fullWidth
                         value={form.budget ?? ''}
@@ -366,7 +366,7 @@ export const SearchRequestsPage: React.FC = () => {
                     />
 
                     <TextField
-                        label="Preferred Move-in Date"
+                        label={t('dialog.moveInDate')}
                         type="date"
                         fullWidth
                         value={form.preferredMoveInDate ?? ''}
@@ -375,9 +375,9 @@ export const SearchRequestsPage: React.FC = () => {
                     />
                 </DialogContent>
                 <DialogActions sx={{ px: 3, pb: 2 }}>
-                    <Button onClick={() => setDialogOpen(false)} disabled={submitting}>Cancel</Button>
+                    <Button onClick={() => setDialogOpen(false)} disabled={submitting}>{t('dialog.cancel')}</Button>
                     <Button variant="contained" onClick={handleSubmit} disabled={submitting}>
-                        {submitting ? 'Saving...' : 'Create Request'}
+                        {submitting ? t('dialog.saving') : t('dialog.createRequest')}
                     </Button>
                 </DialogActions>
             </Dialog>

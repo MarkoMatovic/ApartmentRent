@@ -45,7 +45,7 @@ public class TestDataFactory
             FirstName          = "Test",
             LastName           = "User",
             Email              = email,
-            Password           = BCrypt.Net.BCrypt.HashPassword(password ?? "Password123!"),
+            Password           = BCrypt.Net.BCrypt.HashPassword(password ?? "Stanar#2026Kljuc"),
             UserGuid           = Guid.NewGuid(),
             IsActive           = isActive,
             EmailVerifiedAt    = isActive ? DateTime.UtcNow : null,

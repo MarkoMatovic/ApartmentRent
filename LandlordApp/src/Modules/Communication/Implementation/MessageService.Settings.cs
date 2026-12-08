@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using Lander.Helpers;
 using Lander.src.Common;
+using Lander.src.Common.Exceptions;
+using Lander.src.Common.Validation;
 using Lander.src.Infrastructure.FileStorage;
 using Lander.src.Modules.Communication.Dtos.InputDto;
 using Lander.src.Modules.Communication.Models;
@@ -95,23 +97,48 @@ public partial class MessageService
         if (!allowedExtensions.Contains(extension))
             throw new ArgumentException("File type not allowed");
 
-        // Magic byte validation for image types to prevent extension spoofing
-        using (var peek = file.OpenReadStream())
+        // The whole file (at most 3 MB) is read once: the checks below look at all of it.
+        byte[] content;
+        await using (var source = file.OpenReadStream())
+        using (var buffer = new MemoryStream())
         {
-            var header = new byte[8];
-            var read = await peek.ReadAsync(header, 0, header.Length);
-            var isJpeg = read >= 3 && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF;
-            var isPng = read >= 8 && header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47;
-            var isGif = read >= 4 && header[0] == 0x47 && header[1] == 0x49 && header[2] == 0x46 && header[3] == 0x38;
-            var isPdf = read >= 4 && header[0] == 0x25 && header[1] == 0x50 && header[2] == 0x44 && header[3] == 0x46;
+            await source.CopyToAsync(buffer);
+            content = buffer.ToArray();
+        }
 
-            var validMagic = (extension is ".jpg" or ".jpeg" && isJpeg)
-                || (extension == ".png" && isPng)
-                || (extension == ".gif" && isGif)
-                || (extension == ".pdf" && isPdf);
+        // Magic byte validation to prevent extension spoofing
+        var isJpeg = content.Length >= 3 && content[0] == 0xFF && content[1] == 0xD8 && content[2] == 0xFF;
+        var isPng = content.Length >= 8 && content[0] == 0x89 && content[1] == 0x50 && content[2] == 0x4E && content[3] == 0x47;
+        var isGif = content.Length >= 4 && content[0] == 0x47 && content[1] == 0x49 && content[2] == 0x46 && content[3] == 0x38;
+        var isPdf = content.Length >= 4 && content[0] == 0x25 && content[1] == 0x50 && content[2] == 0x44 && content[3] == 0x46;
 
-            if (!validMagic)
-                throw new ArgumentException("File content does not match its extension");
+        var validMagic = (extension is ".jpg" or ".jpeg" && isJpeg)
+            || (extension == ".png" && isPng)
+            || (extension == ".gif" && isGif)
+            || (extension == ".pdf" && isPdf);
+
+        if (!validMagic)
+            throw new ArgumentException("File content does not match its extension");
+
+        // Content checks: the anti-virus test signature anywhere, and PDFs that can run code.
+        if (ChatFileSafety.ContainsEicar(content)
+            || (isPdf && ChatFileSafety.PdfHasActiveContent(content)))
+            throw new BusinessRuleException(BusinessErrorCodes.UnsafeFile);
+
+        // Photos are drawn again from their pixels, so nothing of the original travels to the other
+        // person: no EXIF with the GPS position of the home, no camera model, no hidden payload after
+        // the image data. GIF has no EXIF and keeps its animation, so it stays as sent.
+        if (isJpeg || isPng)
+        {
+            try
+            {
+                using var bitmap = SafeImageDecoding.Load(content);
+                content = isJpeg ? ImageProcessing.Jpeg(bitmap, 90) : ImageProcessing.Png(bitmap);
+            }
+            catch (Exception ex) when (ex is UnsupportedImageException or InvalidImageException or ImageTooLargeException)
+            {
+                throw new ArgumentException("The image could not be read");
+            }
         }
 
         // Private container (Azure: no public access; local: ContentRoot/private-storage).
@@ -126,7 +153,7 @@ public partial class MessageService
             _ => "application/octet-stream"
         };
 
-        await using var upload = file.OpenReadStream();
+        using var upload = new MemoryStream(content);
         await _fileStorage.UploadAsync(
             FileStorageContainers.ChatFiles, uniqueFileName, upload, contentType);
 

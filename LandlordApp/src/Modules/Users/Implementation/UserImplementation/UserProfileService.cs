@@ -86,11 +86,11 @@ public class UserProfileService : IUserProfileService
             ProfilePicture = user.ProfilePicture,
             DateOfBirth = user.DateOfBirth,
             IsActive = user.IsActive,
-            IsLookingForRoommate = user.IsLookingForRoommate,
             AnalyticsConsent = user.AnalyticsConsent,
             ChatHistoryConsent = user.ChatHistoryConsent,
             ProfileVisibility = user.ProfileVisibility,
             IsIncognito = user.IsIncognito,
+            ChatBackground = user.ChatBackground,
             TokenBalance = user.TokenBalance,
             UserRoleId = user.UserRoleId,
             RoleName = user.UserRole?.RoleName,
@@ -148,7 +148,6 @@ public class UserProfileService : IUserProfileService
             ProfilePicture = user.ProfilePicture,
             DateOfBirth = user.DateOfBirth,
             IsActive = user.IsActive,
-            IsLookingForRoommate = user.IsLookingForRoommate,
             AnalyticsConsent = user.AnalyticsConsent,
             ChatHistoryConsent = user.ChatHistoryConsent,
             ProfileVisibility = user.ProfileVisibility,
@@ -184,7 +183,6 @@ public class UserProfileService : IUserProfileService
             ProfilePicture = user.ProfilePicture,
             DateOfBirth = user.DateOfBirth,
             IsActive = user.IsActive,
-            IsLookingForRoommate = user.IsLookingForRoommate,
             AnalyticsConsent = user.AnalyticsConsent,
             ChatHistoryConsent = user.ChatHistoryConsent,
             ProfileVisibility = user.ProfileVisibility,
@@ -193,6 +191,18 @@ public class UserProfileService : IUserProfileService
             UserRoleId = user.UserRoleId,
             CreatedDate = user.CreatedDate
         };
+    }
+
+    public async Task UpdateChatBackgroundAsync(int userId, string? background)
+    {
+        var value = string.IsNullOrWhiteSpace(background) ? null : background.Trim();
+        if (value is not null && !ChatBackgrounds.IsKnown(value))
+            throw new ArgumentException($"Unknown chat background '{value}'.", nameof(background));
+
+        var affected = await _context.Users
+            .Where(u => u.UserId == userId)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.ChatBackground, value));
+        if (affected == 0) throw new NotFoundException("User", userId);
     }
 
     public async Task DeactivateUserAsync(DeactivateUserInputDto dto)
@@ -241,17 +251,6 @@ public class UserProfileService : IUserProfileService
         await _profilePictures.DeleteAsync(user.ProfilePicture);
         _auditLog.Log("DeleteUser", "User", dto.UserGuid, callerGuid);
         return true;
-    }
-
-    public async Task UpdateRoommateStatusAsync(UpdateRoommateStatusInputDto dto)
-    {
-        var user = await _context.Users.FirstOrDefaultAsync(u => u.UserGuid == dto.UserGuid);
-        if (user == null) return;
-
-        // Single-entity update — no transaction needed; SaveEntitiesAsync is atomic for one row
-        user.IsLookingForRoommate = dto.IsLookingForRoommate;
-        user.ModifiedDate = DateTime.UtcNow;
-        await _context.SaveEntitiesAsync();
     }
 
     public async Task<UserExportDto> ExportUserDataAsync(int userId)

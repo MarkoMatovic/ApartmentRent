@@ -20,6 +20,12 @@
         "city": "Grad",
         "price": "Cena",
         "viewCount": "Broj Pregleda",
-        "lastViewed": "Poslednji Pregled"
+        "lastViewed": "Poslednji Pregled",
+        "roommateActivity": "Aktivnost oko cimera",
+        "roommateViews": "Pregledi oglasa za cimere",
+        "searches": "Pretrage",
+        "topViewedRoommates": "Najgledaniji oglasi za cimere",
+        "roommate": "Cimer",
+        "recentSearches": "Nedavne pretrage"
     }
 }

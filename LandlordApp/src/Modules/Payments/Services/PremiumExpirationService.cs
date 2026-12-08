@@ -73,7 +73,7 @@ public sealed class PremiumExpirationService
                 var downgraded = u.RoleName switch
                 {
                     RoleConstants.PremiumTenant   => RoleConstants.Tenant,
-                    RoleConstants.PremiumLandlord => RoleConstants.Landlord,
+                    RoleConstants.PremiumLandlord => RoleConstants.TenantLandlord, // the role the app gives listing owners
                     _ => null
                 };
                 if (downgraded != null)

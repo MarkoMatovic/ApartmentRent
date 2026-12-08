@@ -10,7 +10,8 @@
   "privacyData": "Privacy & Data",
   "exportData": "Export My Data",
   "allowAnalytics": "Allow Analytics (Help us improve the app)",
-  "saveChatHistory": "Save Chat History (Keep messages for 30 days)",
+  "saveChatHistory": "Show chat history",
+  "chatRetentionHint": "Messages are deleted automatically 12 months after the last message in a conversation, and at once when you delete your account. Turning this off only hides the old history — it does not delete it.",
   "profileVisibility": "Profile Visibility (Allow others to find you)",
   "incognitoMode": "Incognito Mode",
   "incognitoDesc": "Browse listings without appearing in landlord's view analytics",
@@ -64,5 +65,11 @@
   "twoFactorSaved": "I have saved them",
   "twoFactorEnabledSuccess": "Two-step sign-in is on.",
   "twoFactorDisabledSuccess": "Two-step sign-in is off.",
-  "twoFactorMenu": "Turn on two-step sign-in for administration"
+  "twoFactorMenu": "Turn on two-step sign-in for administration",
+  "userNotFound": "Your session has expired. Please sign in again.",
+  "accountDeactivated": "Account deactivated. You will be signed out.",
+  "privacyUpdateFailed": "Failed to update privacy settings.",
+  "exportSuccess": "Data exported successfully.",
+  "exportFailed": "Failed to export data.",
+  "passwordChanged": "Password changed successfully."
 }

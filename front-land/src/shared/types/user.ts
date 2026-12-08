@@ -15,7 +15,6 @@ export interface User {
   permissions?: Permission[];
   dateOfBirth?: string;
   isActive: boolean;
-  isLookingForRoommate?: boolean;
   // Premium features (from JWT claims + API)
   hasPersonalAnalytics?: boolean;
   hasLandlordAnalytics?: boolean;
@@ -31,6 +30,8 @@ export interface User {
   chatHistoryConsent?: boolean;
   profileVisibility?: boolean;
   isIncognito?: boolean;
+  /** Chosen chat background (an id from components/Chat/chatBackgrounds); none is the default. */
+  chatBackground?: string | null;
   // Rating
   averageRating?: number;
   reviewCount?: number;

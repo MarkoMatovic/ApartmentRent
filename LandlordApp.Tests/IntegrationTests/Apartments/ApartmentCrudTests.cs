@@ -41,8 +41,8 @@ public class ApartmentCrudTests : IntegrationTestBase, IClassFixture<LanderWebAp
     [Fact]
     public async Task CreateApartment_AsLandlord_Returns200WithApartmentId()
     {
-        var landlord = await SeedUserAsync("create-apt@test.com", role: "Landlord");
-        var client   = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, "Landlord");
+        var landlord = await SeedUserAsync("create-apt@test.com", role: "TenantLandlord");
+        var client   = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, "TenantLandlord");
 
         var response = await client.PostAsJsonAsync("/api/v1/rent/create-apartment", new
         {
@@ -63,7 +63,7 @@ public class ApartmentCrudTests : IntegrationTestBase, IClassFixture<LanderWebAp
     [Fact]
     public async Task GetAllApartments_AfterCreating_ContainsNewApartment()
     {
-        var landlord = await SeedUserAsync("list-apt@test.com", role: "Landlord");
+        var landlord = await SeedUserAsync("list-apt@test.com", role: "TenantLandlord");
         // Unique city → unique HybridCache key, so a previously cached unfiltered
         // (empty) list from another test can't shadow the freshly seeded apartment.
         var uniqueCity = $"Grad{Guid.NewGuid():N}"[..12];
@@ -82,9 +82,9 @@ public class ApartmentCrudTests : IntegrationTestBase, IClassFixture<LanderWebAp
     [Fact]
     public async Task DeleteApartment_ByOwner_Returns200()
     {
-        var landlord  = await SeedUserAsync("delete-apt@test.com", role: "Landlord");
+        var landlord  = await SeedUserAsync("delete-apt@test.com", role: "TenantLandlord");
         var apartment = await SeedApartmentAsync(landlord.UserId, "Za brisanje");
-        var client    = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, "Landlord");
+        var client    = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, "TenantLandlord");
 
         var response = await client.DeleteAsync($"/api/v1/rent/delete-apartment/{apartment.ApartmentId}");
 
@@ -94,12 +94,12 @@ public class ApartmentCrudTests : IntegrationTestBase, IClassFixture<LanderWebAp
     [Fact]
     public async Task DeleteApartment_ByNonOwner_Returns403()
     {
-        var landlord  = await SeedUserAsync("owner-del@test.com",    role: "Landlord");
-        var other     = await SeedUserAsync("notowner-del@test.com", role: "Landlord");
+        var landlord  = await SeedUserAsync("owner-del@test.com",    role: "TenantLandlord");
+        var other     = await SeedUserAsync("notowner-del@test.com", role: "TenantLandlord");
         var apartment = await SeedApartmentAsync(landlord.UserId, "Tuđi stan");
 
         // other user tries to delete landlord's apartment
-        var client   = CreateAuthenticatedClient(other.UserId, other.UserGuid, "Landlord");
+        var client   = CreateAuthenticatedClient(other.UserId, other.UserGuid, "TenantLandlord");
         var response = await client.DeleteAsync($"/api/v1/rent/delete-apartment/{apartment.ApartmentId}");
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
@@ -108,9 +108,9 @@ public class ApartmentCrudTests : IntegrationTestBase, IClassFixture<LanderWebAp
     [Fact]
     public async Task UpdateApartment_ByOwner_Returns200WithUpdatedTitle()
     {
-        var landlord  = await SeedUserAsync("update-apt@test.com", role: "Landlord");
+        var landlord  = await SeedUserAsync("update-apt@test.com", role: "TenantLandlord");
         var apartment = await SeedApartmentAsync(landlord.UserId, "Stari naslov");
-        var client    = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, "Landlord");
+        var client    = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, "TenantLandlord");
 
         var response = await client.PutAsJsonAsync(
             $"/api/v1/rent/update-apartment/{apartment.ApartmentId}",
@@ -126,8 +126,8 @@ public class ApartmentCrudTests : IntegrationTestBase, IClassFixture<LanderWebAp
     [Fact]
     public async Task CreateApartment_WithExternalImageUrl_ImageIsStripped()
     {
-        var landlord = await SeedUserAsync("img-apt@test.com", role: "Landlord");
-        var client   = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, "Landlord");
+        var landlord = await SeedUserAsync("img-apt@test.com", role: "TenantLandlord");
+        var client   = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, "TenantLandlord");
 
         // External URL should be dropped by ToImageStorageKey (only our container paths survive)
         var response = await client.PostAsJsonAsync("/api/v1/rent/create-apartment", new

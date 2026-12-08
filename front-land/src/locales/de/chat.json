@@ -117,5 +117,20 @@
   "groupOpenFailed": "Der gemeinsame Chat konnte nicht geöffnet werden",
   "groupEmpty": "In diesem Chat gibt es noch keine Nachrichten",
   "groupSenderYou": "Sie",
-  "backToConversations": "Zurück zu den Unterhaltungen"
+  "backToConversations": "Zurück zu den Unterhaltungen",
+  "chat": "Chat",
+  "reason": "Grund",
+  "priorityTooltip": "Priorisierte Nachricht — verifizierter Absender",
+  "save": "Speichern",
+  "chatBackground": "Chat-Hintergrund",
+  "backgroundNotSaved": "Hintergrund wurde nicht gespeichert",
+  "backgrounds": {
+    "default": "Standard",
+    "sky": "Himmel",
+    "mint": "Minze",
+    "sand": "Sand",
+    "lavender": "Lavendel",
+    "dots": "Punkte",
+    "homes": "Häuschen"
+  }
 }

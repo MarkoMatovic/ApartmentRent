@@ -132,7 +132,7 @@ const ApartmentCard: React.FC<ApartmentCardProps> = ({ apartment, isOwner = fals
           <Box sx={{ position: 'absolute', top: 12, left: 12, zIndex: 2 }}>
             <Chip
               icon={<StarIcon sx={{ fontSize: '1rem !important' }} />}
-              label="Istaknuto"
+              label={t('apartments:featured')}
               size="small"
               sx={{ bgcolor: '#FFD700', color: '#0A2540', fontWeight: 700, boxShadow: 2 }}
             />

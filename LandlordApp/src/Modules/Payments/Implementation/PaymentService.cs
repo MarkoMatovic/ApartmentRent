@@ -123,29 +123,23 @@ public class PaymentService : IPaymentService
         var userProfile = await _userService.GetUserProfileAsync(userId);
         if (userProfile is null) return;
 
+        // Back to the role the app gives people: a listing owner is TenantLandlord ("Landlord" is never
+        // assigned to anyone; what a user may do follows from what they own and bought, not this name).
         var downgradedRole = userProfile.RoleName switch
         {
             RoleConstants.PremiumTenant   => RoleConstants.Tenant,
-            RoleConstants.PremiumLandlord => RoleConstants.Landlord,
+            RoleConstants.PremiumLandlord => RoleConstants.TenantLandlord,
             _                             => null
         };
 
         if (downgradedRole != null)
             await _userService.UpgradeUserRoleAsync(userId, downgradedRole);
 
-        var updateDto = new UserProfileUpdateInputDto
-        {
-            FirstName    = userProfile.FirstName,
-            LastName     = userProfile.LastName,
-            PhoneNumber  = userProfile.PhoneNumber,
-            DateOfBirth  = userProfile.DateOfBirth,
-            HasPersonalAnalytics = false
-        };
-        await _userService.UpdateUserProfileAsync(userId, updateDto);
-
-        // Clear the expiry date so the expiration job doesn't try to process it again.
+        // Switch analytics off and clear the expiry date so the expiration job does not process it again.
+        // Written directly: the profile update deliberately ignores the analytics flags.
         await _usersContext.Database.ExecuteSqlRawAsync(
-            "UPDATE [UsersRoles].[Users] SET AnalyticsUntil = NULL WHERE UserId = {0}", userId);
+            "UPDATE [UsersRoles].[Users] SET HasPersonalAnalytics = 0, HasLandlordAnalytics = 0, AnalyticsUntil = NULL WHERE UserId = {0}",
+            userId);
     }
 
     private async Task<DateTime?> GetBoostedUntilAsync(int userId)

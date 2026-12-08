@@ -20,6 +20,12 @@
         "city": "Stadt",
         "price": "Preis",
         "viewCount": "Anzahl der Aufrufe",
-        "lastViewed": "Zuletzt angesehen"
+        "lastViewed": "Zuletzt angesehen",
+        "roommateActivity": "Mitbewohner-Aktivität",
+        "roommateViews": "Aufrufe von Mitbewohner-Anzeigen",
+        "searches": "Suchen",
+        "topViewedRoommates": "Meistgesehene Mitbewohner-Anzeigen",
+        "roommate": "Mitbewohner",
+        "recentSearches": "Letzte Suchen"
     }
 }

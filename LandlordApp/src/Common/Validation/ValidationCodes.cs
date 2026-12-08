@@ -21,6 +21,8 @@ public static class ValidationCodes
     public const string PasswordNeedsUpper = "PASSWORD_NEEDS_UPPER";
     public const string PasswordNeedsLower = "PASSWORD_NEEDS_LOWER";
     public const string PasswordNeedsDigit = "PASSWORD_NEEDS_DIGIT";
+    /// <summary>"Password1", "Lozinka123"...: on every list attackers try first.</summary>
+    public const string PasswordTooCommon = "COMMON_PASSWORD";
     public const string PasswordSameAsOld = "PASSWORD_SAME_AS_OLD";
     public const string OldPasswordRequired = "OLD_PASSWORD_REQUIRED";
 
@@ -47,6 +49,8 @@ public static class ValidationCodes
     public const string PriceMustBePositive = "PRICE_MUST_BE_POSITIVE";
     public const string RoomsMustBePositive = "ROOMS_MUST_BE_POSITIVE";
     public const string SizeMustBePositive = "SIZE_MUST_BE_POSITIVE";
+    public const string TooManyRooms = "TOO_MANY_ROOMS";
+    public const string SizeTooLarge = "SIZE_TOO_LARGE";
     public const string DepositCannotBeNegative = "DEPOSIT_CANNOT_BE_NEGATIVE";
 
     // ── Roommates ────────────────────────────────────────────────────────────

@@ -83,7 +83,7 @@ const AppointmentModal: React.FC<AppointmentModalProps> = ({
         <LocalizationProvider dateAdapter={AdapterDateFns}>
             <Dialog open={open} onClose={handleClose} maxWidth="md" fullWidth>
                 <DialogTitle>
-                    {t('apartments:scheduleViewing', { defaultValue: 'Schedule Viewing' })}
+                    {t('appointments:scheduleViewing', { defaultValue: 'Schedule Viewing' })}
                 </DialogTitle>
                 <DialogContent>
                     <Box sx={{ mt: 2 }}>
@@ -94,7 +94,7 @@ const AppointmentModal: React.FC<AppointmentModalProps> = ({
                         {/* Date Picker */}
                         <Box sx={{ mt: 3, mb: 3 }}>
                             <DatePicker
-                                label={t('apartments:selectDate', { defaultValue: 'Select Date' })}
+                                label={t('appointments:selectDate', { defaultValue: 'Select Date' })}
                                 value={selectedDate}
                                 onChange={(newValue) => {
                                     setSelectedDate(newValue);
@@ -113,7 +113,7 @@ const AppointmentModal: React.FC<AppointmentModalProps> = ({
                         {selectedDate && (
                             <Box>
                                 <Typography variant="subtitle2" gutterBottom>
-                                    {t('apartments:availableSlots', { defaultValue: 'Available Time Slots' })}
+                                    {t('appointments:availableSlots', { defaultValue: 'Available Time Slots' })}
                                 </Typography>
 
                                 {slotsLoading ? (
@@ -148,7 +148,7 @@ const AppointmentModal: React.FC<AppointmentModalProps> = ({
                                     </Grid>
                                 ) : (
                                     <Alert severity="info" sx={{ mt: 2 }}>
-                                        {t('apartments:noSlotsAvailable', {
+                                        {t('appointments:noSlotsAvailable', {
                                             defaultValue: 'No slots available for this date',
                                         })}
                                     </Alert>
@@ -163,12 +163,12 @@ const AppointmentModal: React.FC<AppointmentModalProps> = ({
                                     fullWidth
                                     multiline
                                     rows={3}
-                                    label={t('apartments:appointmentNotes', {
+                                    label={t('appointments:appointmentNotes', {
                                         defaultValue: 'Notes (optional)',
                                     })}
                                     value={notes}
                                     onChange={(e) => setNotes(e.target.value)}
-                                    placeholder={t('apartments:appointmentNotesPlaceholder', {
+                                    placeholder={t('appointments:appointmentNotesPlaceholder', {
                                         defaultValue: 'Any special requests or questions...',
                                     })}
                                 />
@@ -195,7 +195,7 @@ const AppointmentModal: React.FC<AppointmentModalProps> = ({
                         {createMutation.isPending ? (
                             <CircularProgress size={24} />
                         ) : (
-                            t('apartments:confirmAppointment', { defaultValue: 'Confirm Appointment' })
+                            t('appointments:confirmAppointment', { defaultValue: 'Confirm Appointment' })
                         )}
                     </Button>
                 </DialogActions>

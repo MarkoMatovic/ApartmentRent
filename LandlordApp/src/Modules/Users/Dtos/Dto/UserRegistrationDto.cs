@@ -11,5 +11,4 @@ public class UserRegistrationDto
     public int? UserRoleId { get; set; }
     public DateTime? DateOfBirth { get; set; }
     public bool IsActive { get; set; }
-    public bool IsLookingForRoommate { get; set; }
 }

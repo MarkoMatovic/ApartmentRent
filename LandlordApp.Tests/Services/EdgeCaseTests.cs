@@ -98,7 +98,7 @@ public class UserServiceLockoutTests : IDisposable
         var user = new User
         {
             FirstName = "Lock", LastName = "Test", Email = email,
-            Password = BCrypt.Net.BCrypt.HashPassword("CorrectPass1"),
+            Password = BCrypt.Net.BCrypt.HashPassword("Ispravna2026Kljuc"),
             IsActive = true, UserRoleId = 1,
             UserGuid = Guid.NewGuid(), CreatedDate = DateTime.UtcNow
         };
@@ -133,7 +133,7 @@ public class UserServiceLockoutTests : IDisposable
         await _context.SaveChangesAsync();
 
         var result = await _userService.LoginUserAsync(
-            new LoginUserInputDto { Email = "blocked@test.com", Password = "CorrectPass1" });
+            new LoginUserInputDto { Email = "blocked@test.com", Password = "Ispravna2026Kljuc" });
 
         result.Should().BeNull();
     }
@@ -146,7 +146,7 @@ public class UserServiceLockoutTests : IDisposable
         await _context.SaveChangesAsync();
 
         var result = await _userService.LoginUserAsync(
-            new LoginUserInputDto { Email = "reset@test.com", Password = "CorrectPass1" });
+            new LoginUserInputDto { Email = "reset@test.com", Password = "Ispravna2026Kljuc" });
 
         result.Should().NotBeNull();
         var updated = await _context.Users.FirstAsync(u => u.Email == "reset@test.com");
@@ -160,7 +160,7 @@ public class UserServiceLockoutTests : IDisposable
         var dto = new UserRegistrationInputDto
         {
             FirstName = "A", LastName = "B",
-            Email = "dup@test.com", Password = "Pass123!",
+            Email = "dup@test.com", Password = "Kljuc#2026Stan",
             DateOfBirth = new DateTime(1990, 1, 1)
         };
         await _userService.RegisterUserAsync(dto);

@@ -151,5 +151,6 @@
   "deactivateSuccessTitle": "Деактивация выполнена",
   "deactivateSuccessMsg": "Аналитика деактивирована. Аккаунт переведён на базовый план.",
   "deactivateErrorTitle": "Ошибка",
-  "deactivateErrorMsg": "Деактивация не удалась. Попробуйте ещё раз."
+  "deactivateErrorMsg": "Деактивация не удалась. Попробуйте ещё раз.",
+  "topTier": "Лучшее предложение"
 }

@@ -12,6 +12,8 @@ import { ChatGroup, ChatGroupMessage, chatGroupsApi, groupTitle } from '../../sh
 import { getApiErrorMessage } from '../../shared/utils/apiError';
 import { useNotifications } from '../../shared/context/NotificationContext';
 import ChatMessageList from './ChatMessageList';
+import ChatBackgroundDialog from './ChatBackgroundDialog';
+import { chatBackgroundSx } from './chatBackgrounds';
 import { buildTimeline } from './chatMessageUtils';
 
 const ACCENT = '#0891b2';
@@ -42,13 +44,15 @@ interface Props {
   /** Somebody (possibly me) wrote in this group: the sidebar preview follows. */
   onMessage: (groupId: number, message: ChatGroupMessage) => void;
   onLeft: (groupId: number) => void;
+  /** The signed-in user's chat background (see chatBackgrounds). */
+  chatBackground?: string | null;
 }
 
 /**
  * A conversation of more than two people: two roommates and the landlord. Everyone sees the same
  * history, so what was said to the landlord before the roommate joined does not have to be retold.
  */
-const GroupChatPanel: React.FC<Props> = ({ group, currentUserId, incoming, onRead, onMessage, onLeft }) => {
+const GroupChatPanel: React.FC<Props> = ({ group, currentUserId, incoming, onRead, onMessage, onLeft, chatBackground }) => {
   const { t, i18n } = useTranslation(['chat', 'validation']);
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
@@ -60,6 +64,7 @@ const GroupChatPanel: React.FC<Props> = ({ group, currentUserId, incoming, onRea
   const [firstUnreadId, setFirstUnreadId] = useState<number | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const [backgroundOpen, setBackgroundOpen] = useState(false);
   const [showScrollDown, setShowScrollDown] = useState(false);
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -205,8 +210,10 @@ const GroupChatPanel: React.FC<Props> = ({ group, currentUserId, incoming, onRea
             </IconButton>
           </Tooltip>
           <Menu anchorEl={menuAnchor} open={!!menuAnchor} onClose={() => setMenuAnchor(null)}>
+            <MenuItem onClick={() => { setMenuAnchor(null); setBackgroundOpen(true); }}>{t('chatBackground')}</MenuItem>
             <MenuItem onClick={() => { setMenuAnchor(null); setConfirmLeave(true); }}>{t('leaveGroup')}</MenuItem>
           </Menu>
+          {backgroundOpen && <ChatBackgroundDialog open onClose={() => setBackgroundOpen(false)} />}
         </Box>
       </Box>
 
@@ -214,7 +221,7 @@ const GroupChatPanel: React.FC<Props> = ({ group, currentUserId, incoming, onRea
         <Box
           ref={scrollRef}
           onScroll={handleScroll}
-          sx={{ flex: 1, overflow: 'auto', px: { xs: 1, sm: 3 }, py: 2, bgcolor: isDark ? 'background.default' : '#f8fafc' }}
+          sx={{ flex: 1, overflow: 'auto', px: { xs: 1, sm: 3 }, py: 2, ...chatBackgroundSx(chatBackground, isDark) }}
         >
           {messages.length === 0 && (
             <Typography color="text.secondary" textAlign="center" sx={{ py: 8 }}>{t('groupEmpty')}</Typography>

@@ -40,12 +40,15 @@ import BlockIcon from '@mui/icons-material/Block';
 import ReportIcon from '@mui/icons-material/Report';
 import DeleteIcon from '@mui/icons-material/Delete';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import WallpaperIcon from '@mui/icons-material/Wallpaper';
 import { useTranslation } from 'react-i18next';
 import { getApiErrorMessage } from '../shared/utils/apiError';
 import { messagesApi, ConversationDto, MessageDto } from '../api/messagesApi';
 import { useChatSignalR } from '../hooks/useChatSignalR';
 import ChatMessageList from '../components/Chat/ChatMessageList';
 import GroupChatPanel from '../components/Chat/GroupChatPanel';
+import ChatBackgroundDialog from '../components/Chat/ChatBackgroundDialog';
+import { chatBackgroundSx } from '../components/Chat/chatBackgrounds';
 import { ChatGroup, ChatGroupMessage, chatGroupsApi, groupTitle } from '../shared/api/chatGroups';
 import { useMyPairing } from '../hooks/useMyPairing';
 import { applyLiveMessage, buildTimeline, markMessagesRead, parseServerDate } from '../components/Chat/chatMessageUtils';
@@ -114,6 +117,7 @@ const ChatPage: React.FC = () => {
   // The "more" menu of the open conversation: block, report, delete.
   const [actionsAnchor, setActionsAnchor] = useState<HTMLElement | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
+  const [backgroundOpen, setBackgroundOpen] = useState(false);
   const [confirmAction, setConfirmAction] = useState<'block' | 'delete' | null>(null);
   const [searchParams] = useSearchParams();
   const targetUserIdParam = searchParams.get('userId');
@@ -138,7 +142,6 @@ const ChatPage: React.FC = () => {
   // Somebody added us to a shared conversation: show it without a reload.
   useEffect(() => {
     if (groupsChanged > 0) loadGroups();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupsChanged]);
 
   useEffect(() => {
@@ -171,7 +174,6 @@ const ChatPage: React.FC = () => {
     if (!target) return;
     openedGroupParamRef.current = targetGroupParam;
     openGroup(target);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetGroupParam, groups]);
 
   // Choosing a one-to-one conversation leaves the shared one.
@@ -877,6 +879,7 @@ const ChatPage: React.FC = () => {
               onRead={handleGroupRead}
               onMessage={handleGroupMessage}
               onLeft={handleGroupLeft}
+              chatBackground={user?.chatBackground}
             />
           ) : !selectedConversation ? (
             <Box sx={{
@@ -1027,12 +1030,17 @@ const ChatPage: React.FC = () => {
                       <ListItemIcon><ReportIcon fontSize="small" color="warning" /></ListItemIcon>
                       {t('reportAbuse')}
                     </MenuItem>
+                    <MenuItem onClick={() => { setActionsAnchor(null); setBackgroundOpen(true); }}>
+                      <ListItemIcon><WallpaperIcon fontSize="small" /></ListItemIcon>
+                      {t('chatBackground')}
+                    </MenuItem>
                     <Divider />
                     <MenuItem onClick={() => { setActionsAnchor(null); setConfirmAction('delete'); }} sx={{ color: 'error.main' }}>
                       <ListItemIcon><DeleteIcon fontSize="small" color="error" /></ListItemIcon>
                       {t('deleteConversation')}
                     </MenuItem>
                   </Menu>
+                  {backgroundOpen && <ChatBackgroundDialog open onClose={() => setBackgroundOpen(false)} />}
                   <ReportAbuseDialog
                     open={reportOpen}
                     onClose={() => setReportOpen(false)}
@@ -1061,7 +1069,7 @@ const ChatPage: React.FC = () => {
                   overflow: 'auto',
                   px: { xs: 1, sm: 3 },
                   py: 2,
-                  bgcolor: theme.palette.mode === 'dark' ? 'background.default' : '#f8fafc',
+                  ...chatBackgroundSx(user?.chatBackground, isDark),
                 }}
               >
                 {messages.length === 0 && (

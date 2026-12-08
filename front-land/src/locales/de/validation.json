@@ -105,5 +105,13 @@
   "PAYMENT_NOT_MARKED": "Die Zahlung wurde noch nicht als bezahlt markiert",
   "PAYMENT_CHANGED": "Jemand hat diese Zahlung gerade geändert. Laden Sie die Seite neu und versuchen Sie es erneut",
   "PAYOUT_ACCOUNT_REQUIRED": "Geben Sie Ihr Konto ein, damit Ihre Mitbewohner Ihnen zurückzahlen können",
-  "NO_TENANTS": "Das Mietverhältnis hat keine Mieter"
+  "NO_TENANTS": "Das Mietverhältnis hat keine Mieter",
+  "REVIEW_NOT_ELIGIBLE": "Nur wer in dieser Wohnung gewohnt hat (angenommene Bewerbung oder Mieter), kann sie bewerten",
+  "REVIEW_ALREADY_EXISTS": "Sie haben diese Wohnung bereits bewertet",
+  "CANNOT_REVIEW_OWN_APARTMENT": "Sie können Ihre eigene Wohnung nicht bewerten",
+  "CANNOT_APPLY_OWN_APARTMENT": "Sie können sich nicht für Ihre eigene Wohnung bewerben",
+  "UNSAFE_FILE": "Diese Datei ist nicht erlaubt, da sie schädliche Inhalte enthalten kann",
+  "COMMON_PASSWORD": "Dieses Passwort ist zu häufig und leicht zu erraten. Wählen Sie ein anderes",
+  "TOO_MANY_ROOMS": "Die Zimmeranzahl darf höchstens 50 betragen",
+  "SIZE_TOO_LARGE": "Die Fläche darf höchstens 10.000 m² betragen"
 }

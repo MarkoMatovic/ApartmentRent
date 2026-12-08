@@ -129,11 +129,28 @@ public class PaymentFulfillmentE2eTests : E2eTestBase
         await scope.ServiceProvider.GetRequiredService<IPaymentFulfillmentService>()
             .FulfillAsync($"txn_notify_{planId}", user.UserId, planId, apartment.ApartmentId);
 
-        var notification = (await NotificationsOfAsync(user.UserId)).Single();
+        var notifications = await NotificationsOfAsync(user.UserId);
+        notifications.Should().ContainSingle("one purchase gives one notification");
+        var notification = notifications[0];
         notification.Key.Should().Be(key);
         notification.ParamsJson.Should().Contain($"\"{param}\":\"{value}\"");
         notification.ActionTarget.Should().Be("/istorija-placanja");
         notification.Message.Should().NotBeNullOrWhiteSpace("the Serbian text stays as the fallback");
+    }
+
+    [Fact]
+    public async Task Fulfill_HasSentTheOrderConfirmationEmail_WhenItReturns()
+    {
+        var user = await Data.CreateUserAsync("order-email@test.com");
+        using var scope = NewScope();
+
+        await scope.ServiceProvider.GetRequiredService<IPaymentFulfillmentService>()
+            .FulfillAsync("txn_order_email", user.UserId, "tokens-10");
+
+        // Not left running in the background, where the request's database context may already be gone.
+        Fixture.Factory.MockEmail.Verify(e => e.SendOrderConfirmationEmailAsync(
+            "order-email@test.com", Moq.It.IsAny<string>(), Moq.It.IsAny<string>(), "txn_order_email", Moq.It.IsAny<decimal>()),
+            Moq.Times.Once);
     }
 
     [Theory]

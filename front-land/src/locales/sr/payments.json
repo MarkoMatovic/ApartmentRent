@@ -56,5 +56,10 @@
   "orderReference": "Referenca narudžbine",
   "errorCode": "Kod",
   "btnRetry": "Pokušaj ponovo",
-  "btnHome": "Nazad na početnu"
+  "btnHome": "Nazad na početnu",
+  "checkoutTitle": "Plaćanje",
+  "checkoutPreparing": "Priprema sigurnog plaćanja…",
+  "checkoutError": "Došlo je do greške tokom plaćanja. Pokušajte ponovo.",
+  "checkoutUnavailable": "Plaćanje trenutno nije dostupno.",
+  "checkoutClose": "Zatvori"
 }

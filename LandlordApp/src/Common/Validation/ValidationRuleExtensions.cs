@@ -29,6 +29,7 @@ public static class ValidationRuleExtensions
             .MinimumLength(PasswordMinLength).WithCode(ValidationCodes.PasswordTooShort)
             .Matches(@"[A-Z]").WithCode(ValidationCodes.PasswordNeedsUpper)
             .Matches(@"[a-z]").WithCode(ValidationCodes.PasswordNeedsLower)
-            .Matches(@"[0-9]").WithCode(ValidationCodes.PasswordNeedsDigit);
+            .Matches(@"[0-9]").WithCode(ValidationCodes.PasswordNeedsDigit)
+            .Must(p => !CommonPasswords.IsCommon(p)).WithCode(ValidationCodes.PasswordTooCommon);
     }
 }

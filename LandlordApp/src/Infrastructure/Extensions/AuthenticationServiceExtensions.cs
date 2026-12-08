@@ -68,12 +68,9 @@ public static class AuthenticationServiceExtensions
 
         services.AddAuthorization(options =>
         {
-            options.AddPolicy("LandlordPolicy",  policy => policy.RequireRole(RoleConstants.Landlord));
-            options.AddPolicy("TenantPolicy",    policy => policy.RequireRole(RoleConstants.Tenant));
+            // Admin is the only permission tied to a role. What other people may do follows from what they
+            // own (their apartment, their tenancy) or bought (analytics flags), never from the role name.
             options.AddPolicy("AdminPolicy",     policy => policy.RequireRole(RoleConstants.Admin));
-            options.AddPolicy("BrokerPolicy",    policy => policy.RequireRole(RoleConstants.Broker));
-            options.AddPolicy("GuestPolicy",     policy => policy.RequireRole(RoleConstants.Guest));
-            options.AddPolicy("PremiumPolicy",   policy => policy.RequireRole(RoleConstants.PremiumTenant, RoleConstants.PremiumLandlord));
         });
 
         return services;

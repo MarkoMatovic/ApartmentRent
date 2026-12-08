@@ -90,12 +90,12 @@ const ProfilePage: React.FC = () => {
 
     try {
       if (!user?.userGuid) {
-        setError('User GUID not found');
+        setError(t('profile:userNotFound'));
         return;
       }
 
       await authApi.deleteUser({ userGuid: user.userGuid });
-      setSuccess('Account deleted. You will be logged out.');
+      setSuccess(t('profile:accountDeleted'));
       setTimeout(() => {
         setAccessToken(null);
         sessionStorage.removeItem('user');
@@ -179,7 +179,7 @@ const ProfilePage: React.FC = () => {
 
     try {
       if (!user?.userId) {
-        setError('User ID not found');
+        setError(t('profile:userNotFound'));
         return;
       }
 
@@ -199,7 +199,7 @@ const ProfilePage: React.FC = () => {
         updateUser(response.data);
       }
 
-      setSuccess('Profile updated successfully!');
+      setSuccess(t('profile:updateSuccess'));
       setIsEditing(false);
       setTimeout(() => setSuccess(''), 3000);
     } catch (error: unknown) {
@@ -215,12 +215,12 @@ const ProfilePage: React.FC = () => {
 
     try {
       if (!user?.userGuid) {
-        setError('User GUID not found');
+        setError(t('profile:userNotFound'));
         return;
       }
 
       await authApi.deactivateUser(user.userGuid);
-      setSuccess('Account deactivated. You will be logged out.');
+      setSuccess(t('profile:accountDeactivated'));
       setTimeout(() => {
         setAccessToken(null);
         sessionStorage.removeItem('user');
@@ -247,10 +247,10 @@ const ProfilePage: React.FC = () => {
       if (updateUser) {
         updateUser(updatedUser);
       }
-      setSuccess('Privacy settings updated successfully');
+      setSuccess(t('profile:privacyUpdateSuccess'));
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
-      setError('Failed to update privacy settings');
+      setError(t('profile:privacyUpdateFailed'));
     } finally {
       setPrivacyUpdating(false);
     }
@@ -267,10 +267,10 @@ const ProfilePage: React.FC = () => {
       document.body.appendChild(downloadAnchorNode);
       downloadAnchorNode.click();
       downloadAnchorNode.remove();
-      setSuccess('Data exported successfully');
+      setSuccess(t('profile:exportSuccess'));
       setTimeout(() => setSuccess(''), 3000);
     } catch (error) {
-      setError('Failed to export data');
+      setError(t('profile:exportFailed'));
     }
   };
 
@@ -288,7 +288,7 @@ const ProfilePage: React.FC = () => {
         oldPassword: passwordForm.oldPassword,
         newPassword: passwordForm.newPassword,
       });
-      setSuccess('Password changed successfully');
+      setSuccess(t('profile:passwordChanged'));
       setChangePasswordDialogOpen(false);
       setPasswordForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
       setTimeout(() => setSuccess(''), 3000);
@@ -305,7 +305,7 @@ const ProfilePage: React.FC = () => {
     return (
       <Container maxWidth="lg" sx={{ py: 4 }}>
         <Paper sx={{ p: 4, textAlign: 'center' }}>
-          <Typography>Please log in to view your profile</Typography>
+          <Typography>{t('profile:loginRequired')}</Typography>
         </Paper>
       </Container>
     );
@@ -499,6 +499,9 @@ const ProfilePage: React.FC = () => {
                 }
                 label={t('profile:saveChatHistory')}
               />
+              <Typography variant="caption" color="text.secondary" component="p" sx={{ ml: 6, mt: -0.5 }}>
+                {t('profile:chatRetentionHint')}
+              </Typography>
             </Grid>
             <Grid item xs={12}>
               <FormControlLabel

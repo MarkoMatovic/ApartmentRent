@@ -19,7 +19,7 @@ namespace LandlordApp.Tests.E2eTests.Tests;
 [Collection(E2eCollection.Name)]
 public class TwoFactorE2eTests : E2eTestBase
 {
-    private const string Password = "Pass123!";
+    private const string Password = "Kljuc#2026Stan";
     private const string AdminOnly = "/api/v1/analytics/summary";
 
     public TwoFactorE2eTests(E2eFixture fixture) : base(fixture) { }

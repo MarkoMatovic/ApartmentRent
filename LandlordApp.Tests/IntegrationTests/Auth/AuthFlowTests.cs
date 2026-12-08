@@ -24,13 +24,13 @@ public class AuthFlowTests : IntegrationTestBase, IClassFixture<LanderWebApplica
     [Fact]
     public async Task Login_WithValidCredentials_Returns200AndAccessToken()
     {
-        await SeedUserAsync("login-valid@test.com", "Password123!");
+        await SeedUserAsync("login-valid@test.com", "Stanar#2026Kljuc");
         var client = CreateAnonymousClient();
 
         var response = await client.PostAsJsonAsync("/api/v1/auth/login", new
         {
             Email    = "login-valid@test.com",
-            Password = "Password123!"
+            Password = "Stanar#2026Kljuc"
         });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -46,7 +46,7 @@ public class AuthFlowTests : IntegrationTestBase, IClassFixture<LanderWebApplica
         var response = await client.PostAsJsonAsync("/api/v1/auth/login", new
         {
             Email    = "nobody@nowhere.com",
-            Password = "Password123!"
+            Password = "Stanar#2026Kljuc"
         });
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -63,7 +63,7 @@ public class AuthFlowTests : IntegrationTestBase, IClassFixture<LanderWebApplica
             FirstName = "Inactive",
             LastName  = "User",
             Email     = "inactive@test.com",
-            Password  = BCrypt.Net.BCrypt.HashPassword("Password123!"),
+            Password  = BCrypt.Net.BCrypt.HashPassword("Stanar#2026Kljuc"),
             UserGuid  = Guid.NewGuid(),
             IsActive  = false,
         });
@@ -73,7 +73,7 @@ public class AuthFlowTests : IntegrationTestBase, IClassFixture<LanderWebApplica
         var response = await client.PostAsJsonAsync("/api/v1/auth/login", new
         {
             Email    = "inactive@test.com",
-            Password = "Password123!"
+            Password = "Stanar#2026Kljuc"
         });
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
@@ -131,14 +131,14 @@ public class AuthFlowTests : IntegrationTestBase, IClassFixture<LanderWebApplica
     [Fact]
     public async Task FullAuthFlow_Login_Refresh_Logout_WorksEndToEnd()
     {
-        await SeedUserAsync("fullflow@test.com", "Password123!");
+        await SeedUserAsync("fullflow@test.com", "Stanar#2026Kljuc");
         var client = CreateAnonymousClient();
 
         // 1. Login → should set refreshToken cookie and return access token
         var loginResp = await client.PostAsJsonAsync("/api/v1/auth/login", new
         {
             Email    = "fullflow@test.com",
-            Password = "Password123!"
+            Password = "Stanar#2026Kljuc"
         });
         loginResp.StatusCode.Should().Be(HttpStatusCode.OK);
         var loginBody   = await loginResp.Content.ReadFromJsonAsync<JsonElement>();

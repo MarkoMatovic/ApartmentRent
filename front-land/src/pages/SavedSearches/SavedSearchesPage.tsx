@@ -230,16 +230,16 @@ export const SavedSearchesPage: React.FC = () => {
 
                                     <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', mt: 2 }}>
                                         {search.isFurnished && (
-                                            <Chip label="Furnished" size="small" />
+                                            <Chip label={t('chips.furnished')} size="small" />
                                         )}
                                         {search.hasParking && (
-                                            <Chip label="Parking" size="small" />
+                                            <Chip label={t('chips.parking')} size="small" />
                                         )}
                                         {search.hasBalcony && (
-                                            <Chip label="Balcony" size="small" />
+                                            <Chip label={t('chips.balcony')} size="small" />
                                         )}
                                         {search.isPetFriendly && (
-                                            <Chip label="Pet Friendly" size="small" color="success" />
+                                            <Chip label={t('chips.petFriendly')} size="small" color="success" />
                                         )}
                                     </Box>
                                 </CardContent>

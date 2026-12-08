@@ -29,6 +29,9 @@ public class ChatHubTests
         _mockGroups         = new Mock<IGroupManager>();
         _mockContext        = new Mock<HubCallerContext>();
 
+        // By default the caller has a conversation with everyone; the tests about strangers say otherwise.
+        _mockMessageService.Setup(s => s.HaveConversationAsync(It.IsAny<int>(), It.IsAny<int>())).ReturnsAsync(true);
+
         _mockContext.Setup(c => c.ConnectionId).Returns("conn-1");
         _mockContext.Setup(c => c.Items).Returns(_items);
 
@@ -209,6 +212,37 @@ public class ChatHubTests
         _mockClientProxy.Verify(
             c => c.SendCoreAsync("UserTyping", It.IsAny<object[]>(), It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task UserTyping_ToSomeoneTheCallerNeverTalkedTo_SendsNothing()
+    {
+        _mockMessageService.Setup(s => s.HaveConversationAsync(1, 7)).ReturnsAsync(false);
+
+        await _hub.UserTyping(7);
+
+        _mockClients.Verify(c => c.Group("user_7"), Times.Never);
+    }
+
+    [Fact]
+    public async Task UserTyping_ToSomeoneWhoBlockedTheCaller_SendsNothing()
+    {
+        _mockMessageService.Setup(s => s.IsUserBlockedAsync(7, 1)).ReturnsAsync(true);
+
+        await _hub.UserTyping(7);
+
+        _mockClients.Verify(c => c.Group("user_7"), Times.Never);
+    }
+
+    [Fact]
+    public async Task WatchPresence_OfAStranger_SaysOfflineAndDoesNotSubscribe()
+    {
+        _mockMessageService.Setup(s => s.HaveConversationAsync(1, 7)).ReturnsAsync(false);
+        _presence.Connected(7, "their-tab");
+
+        (await _hub.WatchPresence(7)).Should().BeFalse();
+
+        _mockGroups.Verify(g => g.AddToGroupAsync("conn-1", ChatHub.PresenceGroup(7), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

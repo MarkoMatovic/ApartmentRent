@@ -56,5 +56,10 @@
   "orderReference": "Референс заказа",
   "errorCode": "Код",
   "btnRetry": "Попробовать снова",
-  "btnHome": "На главную"
+  "btnHome": "На главную",
+  "checkoutTitle": "Оплата",
+  "checkoutPreparing": "Подготовка безопасной оплаты…",
+  "checkoutError": "Во время оплаты произошла ошибка. Попробуйте ещё раз.",
+  "checkoutUnavailable": "Оплата сейчас недоступна.",
+  "checkoutClose": "Закрыть"
 }

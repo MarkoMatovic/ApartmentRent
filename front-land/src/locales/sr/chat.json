@@ -118,5 +118,20 @@
   "groupOpenFailed": "Zajednički razgovor nije otvoren",
   "groupEmpty": "Još nema poruka u ovom razgovoru",
   "groupSenderYou": "Vi",
-  "backToConversations": "Nazad na razgovore"
+  "backToConversations": "Nazad na razgovore",
+  "chat": "Čet",
+  "reason": "Razlog",
+  "priorityTooltip": "Prioritetna poruka — proveren pošiljalac",
+  "save": "Sačuvaj",
+  "chatBackground": "Pozadina četa",
+  "backgroundNotSaved": "Pozadina nije sačuvana",
+  "backgrounds": {
+    "default": "Podrazumevana",
+    "sky": "Nebo",
+    "mint": "Nana",
+    "sand": "Pesak",
+    "lavender": "Lavanda",
+    "dots": "Tačkice",
+    "homes": "Kućice"
+  }
 }

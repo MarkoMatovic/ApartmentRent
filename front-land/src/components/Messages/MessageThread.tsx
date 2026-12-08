@@ -18,6 +18,7 @@ import {
 import { Tooltip } from '@mui/material';
 import { format, parseISO } from 'date-fns';
 import { Message } from '../../shared/types/message';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../shared/context/AuthContext';
 
 interface MessageThreadProps {
@@ -44,6 +45,7 @@ const formatFileSize = (bytes?: number) => {
 
 export const MessageThread: React.FC<MessageThreadProps> = ({ messages }) => {
     const { user } = useAuth();
+    const { t } = useTranslation('chat');
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
     const scrollToBottom = () => {
@@ -120,7 +122,7 @@ export const MessageThread: React.FC<MessageThreadProps> = ({ messages }) => {
                                     <StarIcon sx={{ fontSize: 14, color: 'warning.main' }} />
                                 )}
                                 {message.isPriority && !isOwnMessage && (
-                                    <Tooltip title="Priority poruka — verificiran pošiljaoc">
+                                    <Tooltip title={t('priorityTooltip')}>
                                         <PriorityIcon sx={{ fontSize: 14, color: 'success.main' }} />
                                     </Tooltip>
                                 )}

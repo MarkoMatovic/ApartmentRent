@@ -16,4 +16,9 @@ export const usersApi = {
         const response = await apiClient.put<User>(`/api/v1/auth/update-privacy-settings/${userId}`, settings);
         return response.data;
     },
+
+    /** Saves the caller's chat background; null goes back to the default. */
+    updateChatBackground: async (background: string | null): Promise<void> => {
+        await apiClient.put('/api/v1/auth/chat-background', { background });
+    },
 };

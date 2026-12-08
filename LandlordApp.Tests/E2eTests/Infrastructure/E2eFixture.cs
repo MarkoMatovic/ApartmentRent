@@ -138,10 +138,16 @@ public class E2eFixture : IAsyncLifetime
 
         if (!await ctx.Roles.AnyAsync())
         {
+            // The same roles the production migrations create (AddRolePermissionsAndSeedData,
+            // AddTenantLandlordHybridRole): buying analytics moves a user to a premium role.
             ctx.Roles.AddRange(
                 new Role { RoleName = "Tenant",   Description = "Tenant role" },
                 new Role { RoleName = "Landlord",  Description = "Landlord role" },
-                new Role { RoleName = "Admin",     Description = "Admin role" }
+                new Role { RoleName = "Admin",     Description = "Admin role" },
+                new Role { RoleName = "Guest",     Description = "Guest role" },
+                new Role { RoleName = "TenantLandlord",   Description = "Tenant and landlord" },
+                new Role { RoleName = "Premium Tenant",   Description = "Premium tenant" },
+                new Role { RoleName = "Premium Landlord", Description = "Premium landlord" }
             );
             await ctx.SaveChangesAsync();
         }

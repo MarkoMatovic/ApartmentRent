@@ -95,6 +95,12 @@ const ApartmentDetailPage: React.FC = () => {
     }
   }, [id, apartment]);
 
+  // The browser tab and shared links show the listing, not the generic site title.
+  // (The server already puts the same title into the HTML for search engines.)
+  useEffect(() => {
+    if (apartment?.title) document.title = `${apartment.title} | TuRentaj`;
+  }, [apartment?.title]);
+
   if (isLoading) {
     return (
       <Container maxWidth="lg" sx={{ py: 4 }}>
@@ -160,7 +166,7 @@ const ApartmentDetailPage: React.FC = () => {
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <StarRating rating={apartment.averageRating} size="medium" showNumber />
             <Typography variant="body2" color="text.secondary">
-              ({apartment.reviewCount} {t('reviews:reviews', { defaultValue: 'reviews' })})
+              ({t('reviews:reviewCount', { count: apartment.reviewCount })})
             </Typography>
           </Box>
         )}

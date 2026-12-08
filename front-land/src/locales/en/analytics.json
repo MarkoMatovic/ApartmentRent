@@ -20,6 +20,12 @@
         "city": "City",
         "price": "Price",
         "viewCount": "View Count",
-        "lastViewed": "Last Viewed"
+        "lastViewed": "Last Viewed",
+        "roommateActivity": "Roommate activity",
+        "roommateViews": "Roommate listing views",
+        "searches": "Searches",
+        "topViewedRoommates": "Most viewed roommate listings",
+        "roommate": "Roommate",
+        "recentSearches": "Recent searches"
     }
 }

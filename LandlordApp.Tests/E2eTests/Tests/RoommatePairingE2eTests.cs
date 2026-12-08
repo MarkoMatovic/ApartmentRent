@@ -229,7 +229,7 @@ public class RoommatePairingE2eTests : E2eTestBase
     public async Task ShareApartment_WithoutARoommate_Returns422WithCode()
     {
         var (ana, _) = await NewUser("pair-a8@e2e.com");
-        var landlord = await Data.CreateUserAsync("pair-l8@e2e.com", role: "Landlord");
+        var landlord = await Data.CreateUserAsync("pair-l8@e2e.com", role: "TenantLandlord");
         var apartment = await Data.CreateApartmentAsync(landlord.UserId);
 
         var response = await ana.PostAsJsonAsync($"{Base}/shared-apartments", new { ApartmentId = apartment.ApartmentId });
@@ -243,7 +243,7 @@ public class RoommatePairingE2eTests : E2eTestBase
     {
         var (ana, anaId) = await NewUser("pair-a9@e2e.com");
         var (marko, markoId) = await NewUser("pair-b9@e2e.com");
-        var landlord = await Data.CreateUserAsync("pair-l9@e2e.com", role: "Landlord");
+        var landlord = await Data.CreateUserAsync("pair-l9@e2e.com", role: "TenantLandlord");
         var apartment = await Data.CreateApartmentAsync(landlord.UserId, title: "Stan za dvoje");
         await Pair(ana, marko, markoId);
 

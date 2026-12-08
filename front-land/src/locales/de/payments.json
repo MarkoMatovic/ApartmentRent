@@ -56,5 +56,10 @@
   "orderReference": "Bestellreferenz",
   "errorCode": "Code",
   "btnRetry": "Erneut versuchen",
-  "btnHome": "Zurück zur Startseite"
+  "btnHome": "Zurück zur Startseite",
+  "checkoutTitle": "Zahlung",
+  "checkoutPreparing": "Sichere Zahlung wird vorbereitet…",
+  "checkoutError": "Bei der Zahlung ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut.",
+  "checkoutUnavailable": "Zahlung ist derzeit nicht verfügbar.",
+  "checkoutClose": "Schließen"
 }

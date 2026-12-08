@@ -96,5 +96,28 @@
   "moreOptions": "Weitere Optionen",
   "menuGroupRenting": "Ich vermiete",
   "menuGroupSearching": "Ich suche eine Unterkunft",
-  "menuGroupAccount": "Konto und Zahlungen"
+  "menuGroupAccount": "Konto und Zahlungen",
+  "saving": "Wird gespeichert...",
+  "confirm": "Bestätigen",
+  "landlordNotes": "Notiz des Vermieters",
+  "tenantNotes": "Notiz des Mieters",
+  "viewDetails": "Wohnung ansehen",
+  "all": "Alle",
+  "loginRequired": "Bitte melden Sie sich an, um diese Seite zu sehen.",
+  "errorLoadingApplications": "Bewerbungen konnten nicht geladen werden. Bitte versuchen Sie es erneut.",
+  "updateStatusFailed": "Status konnte nicht geändert werden.",
+  "accessDenied": "Zugriff verweigert",
+  "accessDeniedText": "Ihr Konto hat keinen Zugriff auf diese Seite.",
+  "goBack": "Zurück",
+  "pageTitle": {
+    "default": "TuRentaj – Mietwohnungen und Mitbewohner",
+    "apartments": "Wohnungen",
+    "roommates": "Mitbewohner",
+    "pricing": "Preise",
+    "support": "Support",
+    "login": "Anmelden",
+    "register": "Registrieren",
+    "messages": "Nachrichten",
+    "profile": "Profil"
+  }
 }

@@ -43,7 +43,7 @@ const LandlordApplicationsPage: React.FC = () => {
         } catch (error) {
             addNotification({
                 title: t('error'),
-                message: 'Failed to update status',
+                message: t('updateStatusFailed'),
                 type: 'error'
             });
         } finally {

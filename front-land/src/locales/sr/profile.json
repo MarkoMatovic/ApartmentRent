@@ -10,7 +10,8 @@
   "privacyData": "Privatnost i podaci",
   "exportData": "Izvezi moje podatke",
   "allowAnalytics": "Dozvoli analitiku (Pomozi nam da unapredimo aplikaciju)",
-  "saveChatHistory": "Sačuvaj istoriju razgovora (Čuvaj poruke 30 dana)",
+  "saveChatHistory": "Prikazuj istoriju razgovora",
+  "chatRetentionHint": "Poruke se automatski brišu 12 meseci posle poslednje poruke u razgovoru, a odmah kada obrišete nalog. Isključivanje samo sakriva staru istoriju — ne briše je.",
   "profileVisibility": "Vidljivost profila (Dozvoli drugima da te pronađu)",
   "incognitoMode": "Inkognito mod",
   "incognitoDesc": "Pregledaj oglase bez pojavljivanja u analitici vlasnikovih prikaza",
@@ -64,5 +65,11 @@
   "twoFactorSaved": "Sačuvao/la sam ih",
   "twoFactorEnabledSuccess": "Dvostepena prijava je uključena.",
   "twoFactorDisabledSuccess": "Dvostepena prijava je isključena.",
-  "twoFactorMenu": "Uključite dvostepenu prijavu za administraciju"
+  "twoFactorMenu": "Uključite dvostepenu prijavu za administraciju",
+  "userNotFound": "Sesija je istekla. Prijavite se ponovo.",
+  "accountDeactivated": "Nalog je deaktiviran. Bićete odjavljeni.",
+  "privacyUpdateFailed": "Podešavanja privatnosti nisu sačuvana.",
+  "exportSuccess": "Podaci su izvezeni.",
+  "exportFailed": "Izvoz podataka nije uspeo.",
+  "passwordChanged": "Lozinka je promenjena."
 }

@@ -9,7 +9,6 @@ public static class RoleConstants
     public const string TenantLandlord   = "TenantLandlord";
     public const string PremiumTenant    = "Premium Tenant";
     public const string PremiumLandlord  = "Premium Landlord";
-    public const string Broker           = "Broker";
     public const string Admin            = "Admin";
 }
 
@@ -20,12 +19,22 @@ public static class PlanConstants
     public const string LandlordAnalytics  = "landlord_analytics";
 }
 
+/// <summary>
+/// The chat backgrounds a user can choose (drawn by the browser; the server only remembers the choice).
+/// Kept in step with front-land/src/components/Chat/chatBackgrounds.ts.
+/// </summary>
+public static class ChatBackgrounds
+{
+    public static readonly IReadOnlyList<string> All = ["sky", "mint", "sand", "lavender", "dots", "homes"];
+
+    public static bool IsKnown(string? id) => id is not null && All.Contains(id);
+}
+
 /// <summary>JWT claim name constants.</summary>
 public static class ClaimConstants
 {
     public const string UserId                 = "userId";
     public const string IsActive               = "isActive";
-    public const string IsLookingForRoommate   = "isLookingForRoommate";
     public const string HasPersonalAnalytics   = "hasPersonalAnalytics";
     public const string HasLandlordAnalytics   = "hasLandlordAnalytics";
     public const string TokenBalance           = "tokenBalance";

@@ -64,7 +64,7 @@ namespace Lander.src.Modules.Reviews.Controllers
         [AllowAnonymous]
         public async Task<IActionResult> GetReviewById([FromQuery] int reviewId)
         {
-            var response = await _reviews.GetReviewByIdAsync(reviewId);
+            var response = await _reviews.GetReviewByIdAsync(reviewId, TryGetCurrentUserId());
             return Ok(response);
         }
 
@@ -72,7 +72,7 @@ namespace Lander.src.Modules.Reviews.Controllers
         [AllowAnonymous]
         public async Task<IActionResult> GetReviewsByApartmentId(int apartmentId)
         {
-            var response = await _reviews.GetReviewsByApartmentIdAsync(apartmentId);
+            var response = await _reviews.GetReviewsByApartmentIdAsync(apartmentId, TryGetCurrentUserId());
             return Ok(response.Reviews);
         }
 

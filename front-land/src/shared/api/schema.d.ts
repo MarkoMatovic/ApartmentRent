@@ -2690,22 +2690,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/auth/update-roommate-status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["UpdateRoommateStatus"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/auth/profile/{userId}": {
         parameters: {
             query?: never;
@@ -2776,6 +2760,22 @@ export interface paths {
                 };
             };
         };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/chat-background": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["UpdateChatBackground"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3246,6 +3246,9 @@ export interface components {
             userId?: number;
             /** Format: int32 */
             otherUserId?: number;
+        };
+        ChatBackgroundInputDto: {
+            background?: string | null;
         };
         ConversationDto: {
             /** Format: int32 */
@@ -3806,11 +3809,6 @@ export interface components {
         UpdateReportStatusDto: {
             adminNotes?: string | null;
         };
-        UpdateRoommateStatusInputDto: {
-            /** Format: uuid */
-            userGuid?: string;
-            isLookingForRoommate?: boolean;
-        };
         UploadedImageDto: {
             url?: string | null;
             thumbnailUrl?: string | null;
@@ -3835,10 +3833,10 @@ export interface components {
             /** Format: date-time */
             dateOfBirth?: string | null;
             isActive?: boolean;
-            isLookingForRoommate?: boolean;
             analyticsConsent?: boolean;
             chatHistoryConsent?: boolean;
             profileVisibility?: boolean;
+            chatBackground?: string | null;
             isIncognito?: boolean;
             /** Format: int32 */
             tokenBalance?: number;
@@ -3883,7 +3881,6 @@ export interface components {
             /** Format: date-time */
             dateOfBirth?: string | null;
             isActive?: boolean;
-            isLookingForRoommate?: boolean;
         };
         UserRegistrationInputDto: {
             firstName?: string | null;
@@ -5756,30 +5753,6 @@ export interface operations {
             };
         };
     };
-    UpdateRoommateStatus: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["UpdateRoommateStatusInputDto"];
-                "text/json": components["schemas"]["UpdateRoommateStatusInputDto"];
-                "application/*+json": components["schemas"]["UpdateRoommateStatusInputDto"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     GetUserProfile: {
         parameters: {
             query?: never;
@@ -5831,6 +5804,30 @@ export interface operations {
                     "application/json": components["schemas"]["UserProfileDto"];
                     "text/json": components["schemas"]["UserProfileDto"];
                 };
+            };
+        };
+    };
+    UpdateChatBackground: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ChatBackgroundInputDto"];
+                "text/json": components["schemas"]["ChatBackgroundInputDto"];
+                "application/*+json": components["schemas"]["ChatBackgroundInputDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -64,7 +64,7 @@ public class MessagesController : ControllerBase
 
     [HttpPost(ApiActionsV1.UploadMessageFile, Name = nameof(ApiActionsV1.UploadMessageFile))]
     [Consumes("multipart/form-data")]
-    [EnableRateLimiting("auth")]
+    [EnableRateLimiting("chat-upload")]
     [Microsoft.AspNetCore.Http.Timeouts.RequestTimeout(60_000)]
     public async Task<IActionResult> UploadFile(IFormFile file)
     {
@@ -160,7 +160,11 @@ public class MessagesController : ControllerBase
             _                 => "application/octet-stream"
         };
 
-        return File(stream, contentType);
+        // Photos are shown inline in the chat (they were re-encoded on upload). Everything else is a
+        // download: a PDF opened inside the site's origin could run its own scripts or links there.
+        if (contentType.StartsWith("image/", StringComparison.Ordinal))
+            return File(stream, contentType);
+        return File(stream, contentType, fileDownloadName: filename);
     }
 
     [HttpPost(ApiActionsV1.ArchiveConversation, Name = nameof(ApiActionsV1.ArchiveConversation))]

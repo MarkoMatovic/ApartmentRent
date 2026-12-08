@@ -53,6 +53,8 @@ builder.WebHost.ConfigureKestrel(options =>
     // 10 MB max body — returns 413 before the payload reaches controllers.
     options.Limits.MaxRequestBodySize = 10 * 1024 * 1024;
     // Keep the default MinRequestBodyDataRate so slow-loris-style attacks are mitigated.
+    // No "Server: Kestrel" header: it only tells an attacker what to look up.
+    options.AddServerHeader = false;
 });
 
 // Background services ne smiju rušiti cijeli host pri TaskCanceledException (shutdown)
@@ -355,7 +357,17 @@ var forwardedOptions = new ForwardedHeadersOptions
 var knownProxies = app.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [];
 var knownNetworks = app.Configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() ?? [];
 
-if (knownProxies.Length > 0 || knownNetworks.Length > 0)
+// Azure App Service: the app can only be reached through App Service's own front ends, whose addresses
+// are not fixed, so they cannot be listed. Microsoft's guidance for App Service is to trust the
+// forwarding proxy whatever its address. ForwardLimit stays 1, so only the last X-Forwarded-For entry
+// counts: the one the front end appended (the real client); anything a client puts in front is ignored.
+// Only turn this on where nothing but the platform proxy can reach the app.
+if (app.Configuration.GetValue<bool>("ForwardedHeaders:BehindAzureAppService"))
+{
+    forwardedOptions.KnownProxies.Clear();
+    forwardedOptions.KnownIPNetworks.Clear();
+}
+else if (knownProxies.Length > 0 || knownNetworks.Length > 0)
 {
     // Trust ONLY the configured proxies/networks — clear the loopback defaults so a
     // client can't spoof X-Forwarded-For by connecting from an untrusted address.
@@ -386,51 +398,9 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-// The SPA shell and PWA service worker must never be cached by the browser, otherwise users keep
-// running an old bundle after a deploy. Hashed assets under /assets are immutable and cached.
-var staticFileOptions = new StaticFileOptions
-{
-    OnPrepareResponse = ctx =>
-    {
-        var name = ctx.File.Name;
-        if (name is "index.html" or "sw.js" or "registerSW.js" or "manifest.webmanifest")
-            ctx.Context.Response.Headers.CacheControl = "no-cache, must-revalidate";
-        else if (ctx.Context.Request.Path.StartsWithSegments("/assets"))
-            ctx.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
-    }
-};
-app.UseStaticFiles(staticFileOptions);
-app.UseResponseCompression();
-app.UseHttpMetrics(); // prometheus-net: captures HTTP request duration / status code metrics
-
-// CORS must run BEFORE OutputCache and the rate limiter. Otherwise a CORS preflight
-// (OPTIONS request) can be short-circuited by the rate limiter with a 429 that carries
-// no Access-Control-* headers — which the browser then reports as an opaque "CORS error"
-// instead of the real status. Running CORS first also guarantees that 429 / cached
-// responses still include the CORS headers so the frontend can read them.
-app.UseCors("AllowFrontend");
-
-app.UseSerilogRequestLogging(opts =>
-{
-    opts.MessageTemplate = "HTTP {RequestMethod} {RequestPath} → {StatusCode} ({Elapsed:0.0}ms)";
-    // This middleware writes through the static logger, which stays the bootstrap one (Information,
-    // console) because of preserveStaticLogger, so the Warning level of production did not apply to it
-    // and every request was printed. Outside development only what needs attention is written now.
-    var quietLevel = app.Environment.IsDevelopment() ? LogEventLevel.Information : LogEventLevel.Debug;
-    opts.GetLevel = (httpCtx, elapsedMs, ex) =>
-        ex != null || httpCtx.Response.StatusCode >= 500 ? LogEventLevel.Error
-        : elapsedMs > 1000 ? LogEventLevel.Warning
-        : quietLevel;
-    opts.EnrichDiagnosticContext = (diagCtx, httpCtx) =>
-    {
-        diagCtx.Set("ClientIP", httpCtx.Connection.RemoteIpAddress?.ToString());
-        diagCtx.Set("UserAgent", httpCtx.Request.Headers.UserAgent.ToString());
-    };
-});
-
-app.UseOutputCache();
-
 // ─── Security headers ────────────────────────────────────────────────────────
+// Before UseStaticFiles: static files end the pipeline, so when this ran later /index.html and
+// /assets/* went out without X-Frame-Options / CSP and the page could be framed (clickjacking).
 app.Use(async (context, next) =>
 {
     // Hangfire dashboard requires inline scripts/styles — skip strict headers for it.
@@ -497,6 +467,51 @@ app.Use(async (context, next) =>
     await next();
 });
 
+// The SPA shell and PWA service worker must never be cached by the browser, otherwise users keep
+// running an old bundle after a deploy. Hashed assets under /assets are immutable and cached.
+var staticFileOptions = new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+    {
+        var name = ctx.File.Name;
+        if (name is "index.html" or "sw.js" or "registerSW.js" or "manifest.webmanifest")
+            ctx.Context.Response.Headers.CacheControl = "no-cache, must-revalidate";
+        else if (ctx.Context.Request.Path.StartsWithSegments("/assets"))
+            ctx.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+    }
+};
+app.UseStaticFiles(staticFileOptions);
+app.UseResponseCompression();
+app.UseHttpMetrics(); // prometheus-net: captures HTTP request duration / status code metrics
+
+// CORS must run BEFORE OutputCache and the rate limiter. Otherwise a CORS preflight
+// (OPTIONS request) can be short-circuited by the rate limiter with a 429 that carries
+// no Access-Control-* headers — which the browser then reports as an opaque "CORS error"
+// instead of the real status. Running CORS first also guarantees that 429 / cached
+// responses still include the CORS headers so the frontend can read them.
+app.UseCors("AllowFrontend");
+
+app.UseSerilogRequestLogging(opts =>
+{
+    opts.MessageTemplate = "HTTP {RequestMethod} {RequestPath} → {StatusCode} ({Elapsed:0.0}ms)";
+    // This middleware writes through the static logger, which stays the bootstrap one (Information,
+    // console) because of preserveStaticLogger, so the Warning level of production did not apply to it
+    // and every request was printed. Outside development only what needs attention is written now.
+    var quietLevel = app.Environment.IsDevelopment() ? LogEventLevel.Information : LogEventLevel.Debug;
+    opts.GetLevel = (httpCtx, elapsedMs, ex) =>
+        ex != null || httpCtx.Response.StatusCode >= 500 ? LogEventLevel.Error
+        : elapsedMs > 1000 ? LogEventLevel.Warning
+        : quietLevel;
+    opts.EnrichDiagnosticContext = (diagCtx, httpCtx) =>
+    {
+        diagCtx.Set("ClientIP", httpCtx.Connection.RemoteIpAddress?.ToString());
+        diagCtx.Set("UserAgent", httpCtx.Request.Headers.UserAgent.ToString());
+    };
+});
+
+app.UseOutputCache();
+
+
 app.UseRequestTimeouts();
 app.UseHttpsRedirection();
 app.UseAuthentication();
@@ -556,6 +571,13 @@ RecurringJob.AddOrUpdate<Lander.src.Modules.Communication.Services.EmailLogClean
     "0 3 * * *",
     new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc });
 
+// Conversations nobody has written in for Messages:RetentionMonths (default 12) — the period in the privacy policy.
+RecurringJob.AddOrUpdate<Lander.src.Modules.Communication.Services.MessageRetentionService>(
+    "message-retention",
+    j => j.RunAsync(),
+    "30 3 * * *",
+    new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc });
+
 // Bills: this month's rent bills and payment reminders (06:00 UTC = 7 or 8 in the morning in Serbia).
 RecurringJob.AddOrUpdate<Lander.src.Modules.Billing.Implementation.BillingDailyJob>(
     "billing-daily",
@@ -592,6 +614,10 @@ app.MapMetrics("/metrics").AddEndpointFilter(async (efi, next) =>
         return await next(efi);
     return Results.NotFound();
 });
+
+// robots.txt, sitemap.xml, and apartment pages whose HTML already carries the listing's title,
+// description and photo for search engines and link previews. Must be mapped before the SPA fallback.
+Lander.src.Infrastructure.Seo.SeoEndpoints.MapSeoEndpoints(app);
 
 // SPA fallback: the React build is served from wwwroot, so client-side routes (/apartments/5, ...)
 // must resolve to index.html. Server paths are excluded so a mistyped API URL still returns 404

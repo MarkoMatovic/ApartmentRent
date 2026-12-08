@@ -138,6 +138,34 @@ pravi vektore za oglase koji ih nemaju. Podešavanja su u sekciji `SemanticSearc
 Testovi nikad ne preuzimaju model; test sa pravim modelom se pokreće ako je postavljena promenljiva
 `TURENTAJ_E5_MODEL_DIR` (folder sa `model_int8.onnx` i `tokenizer.json`).
 
+### SEO i pregled linkova
+
+Aplikacija je SPA, pa server popunjava ono što pretraživači i pregledi linkova (Viber, WhatsApp, Facebook) čitaju
+iz HTML-a (`src/Infrastructure/Seo/SeoEndpoints.cs`):
+
+- `/robots.txt` — privatne stranice (chat, profil, računi, admin, API...) su isključene; pokazuje na sitemap.
+- `/sitemap.xml` — javne stranice i do 45.000 javnih oglasa (keš 1 h, briše se sa tagom `apartments`).
+- `/apartments/{id}` — `index.html` sa naslovom, opisom, canonical adresom i `og:*` podacima oglasa (prva slika
+  kao `og:image`). Server menja samo blok između `<!--seo-->` i `<!--/seo-->` u `index.html`; React i dalje
+  crta stranicu. Neaktivan ili obrisan oglas vraća **404** sa `noindex`. Keš 10 min po oglasu, tag `apartments`.
+
+Adrese se grade iz zahteva, pa su tačne na bilo kom domenu. **Važno pri deploy-u:** u `wwwroot` mora biti nov
+build frontenda (`index.html` sa `<!--seo-->` blokom); stari `index.html` i dalje radi, ali se menja samo `<title>`.
+U browseru naslov kartice prati stranicu i izabrani jezik (`DocumentTitle.tsx`), kao i `<html lang>`.
+
+### Chat: pozadine i čuvanje poruka
+
+- **Pozadina četa** (⋮ meni u razgovoru → „Pozadina četa”) čuva se na nalogu (`Users.ChatBackground`,
+  `PUT /api/v1/auth/chat-background`, `null` = podrazumevana). Pozadine su samo CSS/SVG
+  (`front-land/src/components/Chat/chatBackgrounds.ts`); spisak dozvoljenih id-jeva je i u
+  `AppConstants.ChatBackgrounds` — nova pozadina se dodaje na oba mesta.
+- **Brisanje starih poruka** (ZZPL — podaci se čuvaju samo koliko je potrebno; isti rok piše u politici privatnosti):
+  Hangfire posao `message-retention` (svaki dan 03:30 UTC, `MessageRetentionService`) briše razgovor kad u njemu
+  niko nije pisao `Messages:RetentionMonths` meseci (podrazumevano 12), zajedno sa prilozima. Isto važi za grupne
+  razgovore. Poruka čija prijava još nije razrešena ostaje dok se prijava ne razreši.
+- **Brisanje naloga** odmah briše poruke korisnika, njihove priloge i prijave na njih.
+- Isključena opcija „Prikazuj istoriju razgovora” (`ChatHistoryConsent`) samo sakriva staru istoriju, ne briše je.
+
 ---
 
 ## Plaćanje (Paddle)
@@ -175,6 +203,13 @@ u cijelosti može izgraditi iz migracija (provjereno i protiv postojeće baze). 
 
 - Ne oslanjaj se na konkretan `RoleId`: ID-jevi uloga se razlikuju između baza (kod baze izgrađene iz migracija je
   `Tenant` = 1). Admin se prepoznaje po **imenu** uloge (`Admin`), i na backendu i u frontendu.
+- Prava ne zavise od uloge (osim `Admin`): o tuđim prijavama, terminima i oglasima odlučuje **vlasništvo**
+  (`Apartment.LandlordId`), a o premium funkcijama kupljene oznake (`HasPersonalAnalytics`, `AnalyticsUntil`...).
+  Uloge `TenantLandlord` (dobija se objavom prvog oglasa) i `Premium Tenant` / `Premium Landlord` (kupovina
+  analitike) su samo opis naloga. Kada analitika istekne ili se otkaže, `Premium Landlord` se vraća na
+  `TenantLandlord`; uloga `Landlord` postoji u bazi, ali je aplikacija nikome ne dodeljuje.
+- Uklonjeno: kolona `UsersRoles.Users.IsLookingForRoommate` i endpoint za nju (traženje cimera ide preko
+  oglasa/profila cimera); migracija `RemoveUserLookingForRoommate` je briše pri startu.
 - Tabele `payments.Subscriptions` i `payments.Transactions` su zaostale iz Monri perioda i više nisu u modelu;
   namjerno se **ne brišu** automatski jer `Transactions` može sadržavati historijske podatke.
 - Šema termina (`appointments`) se sada kreira EF migracijom; stari `001_CreateAppointmentsTables.sql` više nije potreban.
@@ -196,8 +231,8 @@ cd front-land && npm test                  # frontend (Vitest)
 cd front-land && npm run lint:ci           # ESLint, greške obaraju build
 ```
 
-`EmailServiceTests` pozivaju stvarni Brevo API (~14 s po testu) pa su spori; za brzi prolaz ih isključi sa
-`--filter "FullyQualifiedName!~EmailServiceTests"`.
+Testovi ne zovu spoljne servise: Brevo, geokodiranje, gRPC i model za pretragu su zamenjeni lažnim
+implementacijama, a E2E testovi dobijaju sopstveni `index.html` u izlaznom folderu testova.
 
 ---
 
@@ -212,5 +247,10 @@ Nikad ne commitovati stvarne vrijednosti. U produkciji koristiti environment var
 - `Paddle__Environment` (`production`), `Paddle__ApiKey`, `Paddle__ClientToken`, `Paddle__WebhookSecret`
 - `Paddle__PriceIds__<planId>` (npr. `Paddle__PriceIds__tokens-50`)
 - `Metrics__ScrapeToken` (za `/metrics` izvan loopback-a)
-- `ForwardedHeaders__KnownProxies` / `ForwardedHeaders__KnownNetworks` (IP load balancera, inače rate limit po IP-u ne radi ispravno)
+- `ForwardedHeaders__BehindAzureAppService` = `true` (već u `appsettings.Production.json`): Azure App Service
+  front-endovi nemaju stalne IP adrese, pa se veruje samo poslednjoj adresi u `X-Forwarded-For`, onoj koju
+  dopisuje Azure (`ForwardLimit` = 1); šta god klijent sam upiše ispred se ignoriše.
+  Bez ovoga rate limit i zaključavanje naloga vide IP Azure-a umesto IP korisnika.
+- `ForwardedHeaders__KnownProxies` / `ForwardedHeaders__KnownNetworks` (samo ako aplikacija NIJE na App Service-u,
+  već iza sopstvenog load balancera sa poznatim IP-om)
 - `AzureBlobStorage__ConnectionString`, `Redis__Configuration` (za više instanci)

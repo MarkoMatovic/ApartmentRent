@@ -14,10 +14,20 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
+      workbox: {
+        // The service worker answers page loads with the app's index.html. Server pages and files
+        // (API, Hangfire, Swagger, health, metrics, uploads, hubs, robots.txt, sitemap.xml) are not
+        // part of the app and must reach the server, or the browser would show the app instead.
+        navigateFallbackDenylist: [
+          /^\/api\//, /^\/hangfire/, /^\/swagger/, /^\/health/, /^\/metrics/, /^\/uploads\//,
+          /^\/notificationHub/, /^\/chatHub/, /^\/robots\.txt$/, /^\/sitemap\.xml$/,
+        ],
+      },
       manifest: {
-        name: 'Landlander - Apartment Rental',
-        short_name: 'Landlander',
-        description: 'Find your perfect apartment or roommate',
+        name: 'TuRentaj – stanovi i cimeri',
+        short_name: 'TuRentaj',
+        description: 'Stanovi za izdavanje i cimeri',
+        lang: 'sr',
         theme_color: '#ffffff',
         icons: [
           {

@@ -54,4 +54,15 @@ public static class BusinessErrorCodes
     /// <summary>The roommates pay their part back to the payer, so the payer's account is needed.</summary>
     public const string PayoutAccountRequired = "PAYOUT_ACCOUNT_REQUIRED";
     public const string NoTenants = "NO_TENANTS";
+
+    // ── Reviews and applications ─────────────────────────────────────────────
+    /// <summary>Only someone with an approved application or a place in the tenancy may review the apartment.</summary>
+    public const string ReviewNotEligible = "REVIEW_NOT_ELIGIBLE";
+    public const string ReviewAlreadyExists = "REVIEW_ALREADY_EXISTS";
+    public const string CannotReviewOwnApartment = "CANNOT_REVIEW_OWN_APARTMENT";
+    public const string CannotApplyOwnApartment = "CANNOT_APPLY_OWN_APARTMENT";
+
+    // ── Chat files ───────────────────────────────────────────────────────────
+    /// <summary>A PDF with scripts, launch actions or embedded files, or a known test virus.</summary>
+    public const string UnsafeFile = "UNSAFE_FILE";
 }

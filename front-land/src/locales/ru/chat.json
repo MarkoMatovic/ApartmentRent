@@ -119,5 +119,20 @@
   "groupOpenFailed": "Не удалось открыть общий чат",
   "groupEmpty": "В этом чате пока нет сообщений",
   "groupSenderYou": "Вы",
-  "backToConversations": "Назад к разговорам"
+  "backToConversations": "Назад к разговорам",
+  "chat": "Чат",
+  "reason": "Причина",
+  "priorityTooltip": "Приоритетное сообщение — проверенный отправитель",
+  "save": "Сохранить",
+  "chatBackground": "Фон чата",
+  "backgroundNotSaved": "Фон не сохранён",
+  "backgrounds": {
+    "default": "По умолчанию",
+    "sky": "Небо",
+    "mint": "Мята",
+    "sand": "Песок",
+    "lavender": "Лаванда",
+    "dots": "Точки",
+    "homes": "Домики"
+  }
 }

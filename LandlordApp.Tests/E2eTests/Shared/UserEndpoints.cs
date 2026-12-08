@@ -101,20 +101,6 @@ public class ExportUserDataEndpoint
         => _client.GetAsync($"/api/v1/auth/export-data/{userId}");
 }
 
-/// <summary>POST /api/v1/auth/update-roommate-status [Authorize]</summary>
-public class UpdateRoommateStatusEndpoint
-{
-    private readonly HttpClient _client;
-    public UpdateRoommateStatusEndpoint(HttpClient client) => _client = client;
-
-    public Task<HttpResponseMessage> CallAsync(Guid userGuid, bool isActive)
-        => _client.PostAsJsonAsync("/api/v1/auth/update-roommate-status", new
-        {
-            UserGuid = userGuid,
-            IsActive = isActive,
-        });
-}
-
 /// <summary>POST /api/v1/auth/forgot-password [AllowAnonymous]</summary>
 public class ForgotPasswordEndpoint
 {

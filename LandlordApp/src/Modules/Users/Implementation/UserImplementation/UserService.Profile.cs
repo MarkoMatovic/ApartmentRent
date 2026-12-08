@@ -18,6 +18,9 @@ public partial class UserService
     public Task<UserProfileDto> UpdatePrivacySettingsAsync(int userId, PrivacySettingsDto dto)
         => _profileService.UpdatePrivacySettingsAsync(userId, dto);
 
+    public Task UpdateChatBackgroundAsync(int userId, string? background)
+        => _profileService.UpdateChatBackgroundAsync(userId, background);
+
     public Task DeactivateUserAsync(DeactivateUserInputDto dto)
         => _profileService.DeactivateUserAsync(dto);
 
@@ -26,9 +29,6 @@ public partial class UserService
 
     public Task<bool> DeleteUserAsync(DeleteUserInputDto dto)
         => _profileService.DeleteUserAsync(dto);
-
-    public Task UpdateRoommateStatusAsync(UpdateRoommateStatusInputDto dto)
-        => _profileService.UpdateRoommateStatusAsync(dto);
 
     public Task<UserExportDto> ExportUserDataAsync(int userId)
         => _profileService.ExportUserDataAsync(userId);

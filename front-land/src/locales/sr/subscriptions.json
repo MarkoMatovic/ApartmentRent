@@ -151,5 +151,6 @@
   "deactivateSuccessTitle": "Deaktivacija uspešna",
   "deactivateSuccessMsg": "Analitika je deaktivirana. Nalog je vraćen na osnovni plan.",
   "deactivateErrorTitle": "Greška",
-  "deactivateErrorMsg": "Deaktivacija nije uspela. Pokušajte ponovo."
+  "deactivateErrorMsg": "Deaktivacija nije uspela. Pokušajte ponovo.",
+  "topTier": "Najbolja ponuda"
 }

@@ -83,7 +83,7 @@ const ReviewsSection: React.FC<ReviewsSectionProps> = ({ apartmentId }) => {
               </Typography>
               <StarRating rating={averageRating} size="medium" />
               <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                {t('reviews:basedOn', { defaultValue: 'Based on {{count}} reviews', count: totalReviews })}
+                {t('reviews:basedOn', { count: totalReviews })}
               </Typography>
             </Box>
 

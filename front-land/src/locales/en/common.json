@@ -96,5 +96,28 @@
   "moreOptions": "More options",
   "menuGroupRenting": "Renting out",
   "menuGroupSearching": "Looking for a place",
-  "menuGroupAccount": "Account and billing"
+  "menuGroupAccount": "Account and billing",
+  "saving": "Saving...",
+  "confirm": "Confirm",
+  "landlordNotes": "Landlord notes",
+  "tenantNotes": "Tenant notes",
+  "viewDetails": "View apartment",
+  "all": "All",
+  "loginRequired": "Please sign in to view this page.",
+  "errorLoadingApplications": "Failed to load applications. Please try again.",
+  "updateStatusFailed": "Failed to update status.",
+  "accessDenied": "Access denied",
+  "accessDeniedText": "Your account doesn't have access to this page.",
+  "goBack": "Go back",
+  "pageTitle": {
+    "default": "TuRentaj – apartments for rent and roommates",
+    "apartments": "Apartments",
+    "roommates": "Roommates",
+    "pricing": "Pricing",
+    "support": "Support",
+    "login": "Sign in",
+    "register": "Sign up",
+    "messages": "Messages",
+    "profile": "Profile"
+  }
 }

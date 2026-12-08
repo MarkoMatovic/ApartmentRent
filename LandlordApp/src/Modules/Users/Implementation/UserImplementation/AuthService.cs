@@ -278,8 +278,7 @@ public class AuthService : IAuthService
             ProfilePicture = registeredUser.ProfilePicture,
             UserRoleId = registeredUser.UserRoleId,
             DateOfBirth = registeredUser.DateOfBirth,
-            IsActive = registeredUser.IsActive,
-            IsLookingForRoommate = registeredUser.IsLookingForRoommate
+            IsActive = registeredUser.IsActive
         };
     }
 

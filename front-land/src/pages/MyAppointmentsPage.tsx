@@ -55,7 +55,7 @@ const MyAppointmentsPage: React.FC = () => {
 
     const getStatusLabel = (status: AppointmentStatus) => {
         const statusName = typeof status === 'string' ? status : AppointmentStatus[status];
-        return t(`apartments:status.${statusName.toLowerCase()}`, { defaultValue: statusName });
+        return t(`appointments:status.${statusName.toLowerCase()}`, { defaultValue: statusName });
     };
 
     if (isLoading) {
@@ -69,7 +69,7 @@ const MyAppointmentsPage: React.FC = () => {
     return (
         <Container maxWidth="lg" sx={{ py: 4 }}>
             <Typography variant="h4" component="h1" gutterBottom>
-                {t('apartments:myAppointments', { defaultValue: 'My Appointments' })}
+                {t('appointments:myAppointments', { defaultValue: 'My Appointments' })}
             </Typography>
 
             {appointments && appointments.length > 0 ? (
@@ -105,14 +105,14 @@ const MyAppointmentsPage: React.FC = () => {
 
                                     {appointment.landlordName && (
                                         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                                            {t('apartments:appointmentWith', { defaultValue: 'With' })}: {appointment.landlordName}
+                                            {t('appointments:appointmentWith', { defaultValue: 'With' })}: {appointment.landlordName}
                                         </Typography>
                                     )}
 
                                     {appointment.tenantNotes && (
                                         <Box sx={{ mt: 2, p: 1.5, bgcolor: 'background.default', borderRadius: 1 }}>
                                             <Typography variant="caption" color="text.secondary">
-                                                {t('apartments:appointmentNotes', { defaultValue: 'Notes' })}:
+                                                {t('appointments:appointmentNotes', { defaultValue: 'Notes' })}:
                                             </Typography>
                                             <Typography variant="body2">{appointment.tenantNotes}</Typography>
                                         </Box>
@@ -143,7 +143,7 @@ const MyAppointmentsPage: React.FC = () => {
                                                 onClick={() => cancelMutation.mutate(appointment.appointmentId)}
                                                 disabled={cancelMutation.isPending}
                                             >
-                                                {t('apartments:cancelAppointment', { defaultValue: 'Cancel' })}
+                                                {t('appointments:cancelAppointment', { defaultValue: 'Cancel' })}
                                             </Button>
                                         )}
                                     </Box>
@@ -154,7 +154,7 @@ const MyAppointmentsPage: React.FC = () => {
                 </Grid>
             ) : (
                 <Alert severity="info" sx={{ mt: 3 }}>
-                    {t('apartments:noAppointments', { defaultValue: 'No appointments yet' })}
+                    {t('appointments:noAppointments', { defaultValue: 'No appointments yet' })}
                 </Alert>
             )}
         </Container>

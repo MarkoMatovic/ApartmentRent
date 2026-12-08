@@ -142,7 +142,7 @@ export const MessageList: React.FC<MessageListProps> = ({
                                                 noWrap
                                                 sx={{ maxWidth: 190 }}
                                             >
-                                                {conversation.lastMessage?.messageText || 'No messages yet'}
+                                                {conversation.lastMessage?.messageText || t('noMessages')}
                                             </Typography>
                                         </Box>
                                         {conversation.lastMessage?.sentAt && (

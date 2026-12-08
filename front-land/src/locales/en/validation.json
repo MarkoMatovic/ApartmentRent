@@ -105,5 +105,13 @@
   "PAYMENT_NOT_MARKED": "The payment has not been marked as paid yet",
   "PAYMENT_CHANGED": "Someone just changed this payment. Reload the page and try again",
   "PAYOUT_ACCOUNT_REQUIRED": "Enter your account so your roommates can pay you back",
-  "NO_TENANTS": "The tenancy has no tenants"
+  "NO_TENANTS": "The tenancy has no tenants",
+  "REVIEW_NOT_ELIGIBLE": "Only someone who has lived in this apartment (approved application or tenant) can review it",
+  "REVIEW_ALREADY_EXISTS": "You have already reviewed this apartment",
+  "CANNOT_REVIEW_OWN_APARTMENT": "You cannot review your own apartment",
+  "CANNOT_APPLY_OWN_APARTMENT": "You cannot apply for your own apartment",
+  "UNSAFE_FILE": "This file is not allowed because it may contain harmful content",
+  "COMMON_PASSWORD": "This password is too common and easy to guess. Choose another one",
+  "TOO_MANY_ROOMS": "The number of rooms can be at most 50",
+  "SIZE_TOO_LARGE": "The size can be at most 10,000 m²"
 }

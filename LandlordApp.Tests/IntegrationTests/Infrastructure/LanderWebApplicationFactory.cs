@@ -137,8 +137,8 @@ public class LanderWebApplicationFactory : WebApplicationFactory<Program>
     {
         public Task<FavoriteResponse>   CreateFavoriteAsync(CreateFavoriteRequest request)              => Task.FromResult(new FavoriteResponse());
         public Task<ReviewResponse>     CreateReviewAsync(CreateReviewRequest request)                  => Task.FromResult(new ReviewResponse());
-        public Task<ReviewResponse>     GetReviewByIdAsync(int reviewId)                                => Task.FromResult(new ReviewResponse());
-        public Task<GetReviewsResponse> GetReviewsByApartmentIdAsync(int apartmentId)                   => Task.FromResult(new GetReviewsResponse());
+        public Task<ReviewResponse>     GetReviewByIdAsync(int reviewId, int? viewerId = null)         => Task.FromResult(new ReviewResponse());
+        public Task<GetReviewsResponse> GetReviewsByApartmentIdAsync(int apartmentId, int? viewerId = null) => Task.FromResult(new GetReviewsResponse());
         public Task<DeleteResponse>     DeleteReviewAsync(int reviewId, string callerGuid)              => Task.FromResult(new DeleteResponse());
         public Task<DeleteResponse>     DeleteFavoriteAsync(int favoriteId, string callerGuid)          => Task.FromResult(new DeleteResponse());
         public Task<GetFavoritesResponse> GetUserFavoritesAsync(int userId)                             => Task.FromResult(new GetFavoritesResponse());

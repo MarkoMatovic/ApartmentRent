@@ -151,5 +151,6 @@
   "deactivateSuccessTitle": "Deaktivierung erfolgreich",
   "deactivateSuccessMsg": "Analytics wurde deaktiviert. Konto auf Basisplan zurückgesetzt.",
   "deactivateErrorTitle": "Fehler",
-  "deactivateErrorMsg": "Deaktivierung fehlgeschlagen. Bitte versuche es erneut."
+  "deactivateErrorMsg": "Deaktivierung fehlgeschlagen. Bitte versuche es erneut.",
+  "topTier": "Top-Angebot"
 }

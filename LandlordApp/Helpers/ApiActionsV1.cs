@@ -20,10 +20,10 @@ public static class ApiActionsV1
     public const string DeactivateUser = "deactivate-user";
     public const string ReactivateUser = "reactivate-user";
     public const string ChangePassword = "change-password";
-    public const string UpdateRoommateStatus = "update-roommate-status";
     public const string GetUserProfile = "profile/{userId}";
     public const string UpdateUserProfile = "update-profile/{userId}";
     public const string UpdatePrivacySettings = "update-privacy-settings/{userId}";
+    public const string UpdateChatBackground = "chat-background";
     public const string ExportUserData = "export-data/{userId}";
     public const string RefreshToken = "token/refresh";
     public const string SendVerificationEmail = "send-verification-email/{userId}";

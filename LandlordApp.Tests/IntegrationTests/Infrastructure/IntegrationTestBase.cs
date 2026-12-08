@@ -74,7 +74,7 @@ public abstract class IntegrationTestBase
             FirstName = "Test",
             LastName  = "User",
             Email     = email,
-            Password  = BCrypt.Net.BCrypt.HashPassword(password ?? "Password123!"),
+            Password  = BCrypt.Net.BCrypt.HashPassword(password ?? "Stanar#2026Kljuc"),
             UserGuid  = userGuid ?? Guid.NewGuid(),
             IsActive  = true,          // IsActive = true means email verified in this app
             EmailVerifiedAt   = DateTime.UtcNow,

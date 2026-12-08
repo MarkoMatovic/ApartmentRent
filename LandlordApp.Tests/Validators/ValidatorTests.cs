@@ -24,7 +24,7 @@ public class UserRegistrationInputDtoValidatorTests
     private static UserRegistrationInputDto Valid() => new()
     {
         Email = "test@example.com",
-        Password = "Password1",
+        Password = "Stanar2026Kljuc",
         FirstName = "Marko",
         LastName = "Markovic"
     };

@@ -40,7 +40,8 @@ public class ChatHub : Hub
     /// The chat opened a conversation with <paramref name="otherUserId"/>: returns whether that person is
     /// online and, from now on, pushes "PresenceChanged" to this connection when it changes. One person is
     /// watched per connection; opening another conversation stops watching the previous one. Somebody who
-    /// blocked the caller is never shown as online.
+    /// blocked the caller is never shown as online, and neither is somebody the caller has never exchanged
+    /// a message with: otherwise anyone could follow when any user is online.
     /// </summary>
     public async Task<bool> WatchPresence(int otherUserId)
     {
@@ -53,7 +54,9 @@ public class ChatHub : Hub
             Context.Items.Remove(WatchedUserKey);
         }
 
-        if (otherUserId == callerId || await _messageService.IsUserBlockedAsync(otherUserId, callerId))
+        if (otherUserId == callerId
+            || await _messageService.IsUserBlockedAsync(otherUserId, callerId)
+            || !await _messageService.HaveConversationAsync(callerId, otherUserId))
             return false;
 
         await Groups.AddToGroupAsync(Context.ConnectionId, PresenceGroup(otherUserId));
@@ -174,9 +177,23 @@ public class ChatHub : Hub
         await _messageService.MarkAsReadAsync(messageId);
     }
 
+    /// <summary>
+    /// "Typing..." goes only to someone the caller already talks to and who has not blocked them;
+    /// before, anyone could send it to any user id. A "yes" is remembered per connection, so a typing
+    /// burst costs one query; a "no" is asked again (the first message may be on its way).
+    /// </summary>
     public async Task UserTyping(int receiverId)
     {
         var userId = GetCurrentUserId();
+        var key = $"typing:{receiverId}";
+        if (!Context.Items.ContainsKey(key))
+        {
+            var allowed = receiverId != userId
+                && await _messageService.HaveConversationAsync(userId, receiverId)
+                && !await _messageService.IsUserBlockedAsync(receiverId, userId);
+            if (!allowed) return;
+            Context.Items[key] = true;
+        }
         await Clients.Group($"user_{receiverId}").SendAsync("UserTyping", new { userId });
     }
 }

@@ -10,10 +10,10 @@ public interface IUserProfileService
     Task<UserProfileDto?> GetUserProfileAsync(int userId);
     Task<UserProfileDto> UpdateUserProfileAsync(int userId, UserProfileUpdateInputDto dto);
     Task<UserProfileDto> UpdatePrivacySettingsAsync(int userId, PrivacySettingsDto dto);
+    Task UpdateChatBackgroundAsync(int userId, string? background);
     Task DeactivateUserAsync(DeactivateUserInputDto dto);
     Task ReactivateUserAsync(ReactivateUserInputDto dto);
     Task<bool> DeleteUserAsync(DeleteUserInputDto dto);
-    Task UpdateRoommateStatusAsync(UpdateRoommateStatusInputDto dto);
     Task<UserExportDto> ExportUserDataAsync(int userId);
     Task UpgradeUserRoleAsync(int userId, string targetRoleName);
 }

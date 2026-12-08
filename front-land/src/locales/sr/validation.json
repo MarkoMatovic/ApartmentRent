@@ -105,5 +105,13 @@
   "PAYMENT_NOT_MARKED": "Uplata još nije označena kao plaćena",
   "PAYMENT_CHANGED": "Neko je upravo promenio ovu uplatu. Osvežite stranicu i pokušajte ponovo",
   "PAYOUT_ACCOUNT_REQUIRED": "Unesite svoj račun da bi vam cimeri vratili svoj deo",
-  "NO_TENANTS": "Najam nema stanara"
+  "NO_TENANTS": "Najam nema stanara",
+  "REVIEW_NOT_ELIGIBLE": "Recenziju može da ostavi samo neko ko je stanovao u ovom stanu (odobrena prijava ili stanar)",
+  "REVIEW_ALREADY_EXISTS": "Već ste ostavili recenziju za ovaj stan",
+  "CANNOT_REVIEW_OWN_APARTMENT": "Ne možete oceniti sopstveni stan",
+  "CANNOT_APPLY_OWN_APARTMENT": "Ne možete se prijaviti za sopstveni stan",
+  "UNSAFE_FILE": "Ovaj fajl nije dozvoljen jer može da sadrži štetan sadržaj",
+  "COMMON_PASSWORD": "Ova lozinka je previše česta i lako se pogađa. Izaberite drugu",
+  "TOO_MANY_ROOMS": "Broj soba može biti najviše 50",
+  "SIZE_TOO_LARGE": "Površina može biti najviše 10.000 m²"
 }

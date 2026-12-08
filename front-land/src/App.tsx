@@ -6,6 +6,7 @@ import { NotificationProvider } from './shared/context/NotificationContext';
 import Layout from './components/Layout/Layout';
 import ErrorBoundary from './components/ErrorBoundary';
 import ScrollToTop from './components/ScrollToTop';
+import DocumentTitle from './components/DocumentTitle';
 import PageLoader from './components/PageLoader';
 import { AdminRoute } from './shared/components/AdminRoute';
 import { ProtectedRoute } from './shared/components/ProtectedRoute';
@@ -67,6 +68,7 @@ const RefundPolicyPage = lazy(() => import('./pages/legal/RefundPolicyPage'));
 // Payment management pages
 const MySubscriptionsPage = lazy(() => import('./pages/MySubscriptionsPage'));
 const PaymentHistoryPage = lazy(() => import('./pages/PaymentHistoryPage'));
+const UnauthorizedPage = lazy(() => import('./pages/UnauthorizedPage'));
 
 /**
  * Wraps the route tree in an ErrorBoundary that automatically resets whenever
@@ -87,6 +89,7 @@ function App() {
           <NotificationProvider>
             <Router>
               <ScrollToTop />
+              <DocumentTitle />
               <Layout>
               <PageErrorBoundary>
               <Suspense fallback={<PageLoader />}>
@@ -137,13 +140,7 @@ function App() {
                 {/* Payment management */}
                 <Route path="/moje-pretplate" element={<ProtectedRoute><MySubscriptionsPage /></ProtectedRoute>} />
                 <Route path="/istorija-placanja" element={<ProtectedRoute><PaymentHistoryPage /></ProtectedRoute>} />
-                <Route path="/unauthorized" element={
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', gap: 16 }}>
-                    <h2>Access Denied</h2>
-                    <p>You don't have permission to view this page.</p>
-                    <button onClick={() => window.history.back()}>Go back</button>
-                  </div>
-                } />
+                <Route path="/unauthorized" element={<UnauthorizedPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
               </Suspense>

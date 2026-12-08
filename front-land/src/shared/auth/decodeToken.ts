@@ -48,7 +48,6 @@ export const decodeToken = (token: string): User | null => {
       email: payload.email || payload.emailaddress || '',
       phoneNumber: payload.phone_number || payload.phone,
       isActive: payload.isActive === 'true' || payload.isActive === true || payload.active === true,
-      isLookingForRoommate: payload.isLookingForRoommate === 'true' || payload.isLookingForRoommate === true,
       userRoleId: payload.userRoleId ? parseInt(payload.userRoleId) : undefined,
       roleName: payload[ROLE_CLAIM_URI] || payload.role || payload.roleName,
       permissions: permissions as Permission[],

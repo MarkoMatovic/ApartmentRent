@@ -30,7 +30,7 @@ public class AppointmentE2eTests : E2eTestBase
     [Fact]
     public async Task CreateAppointment_AsTenant_Returns200WithAppointmentId()
     {
-        var landlord  = await Data.CreateUserAsync("appt-landlord1@e2e.com", role: "Landlord");
+        var landlord  = await Data.CreateUserAsync("appt-landlord1@e2e.com", role: "TenantLandlord");
         var tenant    = await Data.CreateUserAsync("appt-tenant1@e2e.com",   role: "Tenant");
         var apartment = await Data.CreateApartmentAsync(landlord.UserId);
         await Data.CreateApprovedApplicationAsync(tenant.UserId, apartment.ApartmentId);
@@ -48,7 +48,7 @@ public class AppointmentE2eTests : E2eTestBase
     [Fact]
     public async Task CreateAppointment_WithoutAuth_Returns401()
     {
-        var landlord  = await Data.CreateUserAsync("appt-landlord2@e2e.com", role: "Landlord");
+        var landlord  = await Data.CreateUserAsync("appt-landlord2@e2e.com", role: "TenantLandlord");
         var apartment = await Data.CreateApartmentAsync(landlord.UserId);
 
         var response = await new CreateAppointmentEndpoint(HttpClient)
@@ -62,7 +62,7 @@ public class AppointmentE2eTests : E2eTestBase
     [Fact]
     public async Task GetMyAppointments_AsTenant_ReturnsOwnAppointment()
     {
-        var landlord  = await Data.CreateUserAsync("appt-landlord3@e2e.com", role: "Landlord");
+        var landlord  = await Data.CreateUserAsync("appt-landlord3@e2e.com", role: "TenantLandlord");
         var tenantA   = await Data.CreateUserAsync("appt-tenantA@e2e.com",   role: "Tenant");
         var tenantB   = await Data.CreateUserAsync("appt-tenantB@e2e.com",   role: "Tenant");
         var apartment = await Data.CreateApartmentAsync(landlord.UserId);
@@ -88,7 +88,7 @@ public class AppointmentE2eTests : E2eTestBase
     [Fact]
     public async Task GetLandlordAppointments_ShowsAllAppointmentsForLandlordsApartments()
     {
-        var landlord  = await Data.CreateUserAsync("appt-ll-view@e2e.com", role: "Landlord");
+        var landlord  = await Data.CreateUserAsync("appt-ll-view@e2e.com", role: "TenantLandlord");
         var tenantA   = await Data.CreateUserAsync("appt-ta-view@e2e.com", role: "Tenant");
         var tenantB   = await Data.CreateUserAsync("appt-tb-view@e2e.com", role: "Tenant");
         var apartment = await Data.CreateApartmentAsync(landlord.UserId);
@@ -98,7 +98,7 @@ public class AppointmentE2eTests : E2eTestBase
 
         var clientA        = CreateAuthenticatedClient(tenantA.UserId, tenantA.UserGuid);
         var clientB        = CreateAuthenticatedClient(tenantB.UserId, tenantB.UserGuid);
-        var landlordClient = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, "Landlord");
+        var landlordClient = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, "TenantLandlord");
 
         await new CreateAppointmentEndpoint(clientA).CallAsync(apartment.ApartmentId, FutureDate(3));
         await new CreateAppointmentEndpoint(clientB).CallAsync(apartment.ApartmentId, FutureDate(5));
@@ -113,7 +113,7 @@ public class AppointmentE2eTests : E2eTestBase
     [Fact]
     public async Task GetAppointmentById_ByParticipant_Returns200()
     {
-        var landlord  = await Data.CreateUserAsync("appt-byid-ll@e2e.com", role: "Landlord");
+        var landlord  = await Data.CreateUserAsync("appt-byid-ll@e2e.com", role: "TenantLandlord");
         var tenant    = await Data.CreateUserAsync("appt-byid-t@e2e.com",  role: "Tenant");
         var apartment = await Data.CreateApartmentAsync(landlord.UserId);
         await Data.CreateApprovedApplicationAsync(tenant.UserId, apartment.ApartmentId);
@@ -147,14 +147,14 @@ public class AppointmentE2eTests : E2eTestBase
     [Fact]
     public async Task FullFlow_TenantBooks_LandlordConfirms_TenantCancels()
     {
-        var landlord  = await Data.CreateUserAsync("appt-ll-flow@e2e.com", role: "Landlord");
+        var landlord  = await Data.CreateUserAsync("appt-ll-flow@e2e.com", role: "TenantLandlord");
         var tenant    = await Data.CreateUserAsync("appt-t-flow@e2e.com",  role: "Tenant");
         var apartment = await Data.CreateApartmentAsync(landlord.UserId);
 
         await Data.CreateApprovedApplicationAsync(tenant.UserId, apartment.ApartmentId);
 
         var tenantClient   = CreateAuthenticatedClient(tenant.UserId, tenant.UserGuid);
-        var landlordClient = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, "Landlord");
+        var landlordClient = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, "TenantLandlord");
 
         // 1. Tenant books
         var createResp = await new CreateAppointmentEndpoint(tenantClient)
@@ -191,7 +191,7 @@ public class AppointmentE2eTests : E2eTestBase
     [Fact]
     public async Task UpdateStatus_ByThirdParty_ReturnsForbidOrNotFound()
     {
-        var landlord  = await Data.CreateUserAsync("appt-sec-ll@e2e.com",   role: "Landlord");
+        var landlord  = await Data.CreateUserAsync("appt-sec-ll@e2e.com",   role: "TenantLandlord");
         var tenant    = await Data.CreateUserAsync("appt-sec-t@e2e.com",    role: "Tenant");
         var intruder  = await Data.CreateUserAsync("appt-sec-int@e2e.com",  role: "Tenant");
         var apartment = await Data.CreateApartmentAsync(landlord.UserId);

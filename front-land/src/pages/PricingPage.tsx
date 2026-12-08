@@ -394,7 +394,7 @@ const PricingPage: React.FC = () => {
               <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
                 {t('featuredPlanTitle')}
               </Typography>
-              <Chip label="Top Tier" size="small" sx={{ backgroundColor: '#FFD700', color: '#0A2540', fontWeight: 'bold' }} />
+              <Chip label={t('topTier')} size="small" sx={{ backgroundColor: '#FFD700', color: '#0A2540', fontWeight: 'bold' }} />
             </Box>
 
             <Box sx={{ p: 2 }}>

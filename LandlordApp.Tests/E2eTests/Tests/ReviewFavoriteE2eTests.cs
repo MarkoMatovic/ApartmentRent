@@ -23,7 +23,7 @@ public class ReviewFavoriteE2eTests : E2eTestBase
     public async Task CreateFavorite_AsAuthenticatedUser_Returns200()
     {
         var user     = await Data.CreateUserAsync("fav-create@e2e.com");
-        var landlord = await Data.CreateUserAsync("fav-land@e2e.com", role: "Landlord");
+        var landlord = await Data.CreateUserAsync("fav-land@e2e.com", role: "TenantLandlord");
         var apt      = await Data.CreateApartmentAsync(landlord.UserId);
         var client   = CreateAuthenticatedClient(user.UserId, user.UserGuid);
 
@@ -35,7 +35,7 @@ public class ReviewFavoriteE2eTests : E2eTestBase
     [Fact]
     public async Task CreateFavorite_WithoutAuth_Returns401()
     {
-        var landlord = await Data.CreateUserAsync("fav-land-na@e2e.com", role: "Landlord");
+        var landlord = await Data.CreateUserAsync("fav-land-na@e2e.com", role: "TenantLandlord");
         var apt      = await Data.CreateApartmentAsync(landlord.UserId);
 
         var response = await new CreateFavoriteEndpoint(HttpClient).CallAsync(apt.ApartmentId);
@@ -102,7 +102,7 @@ public class ReviewFavoriteE2eTests : E2eTestBase
     public async Task CreateReview_AsAuthenticatedUser_Returns200()
     {
         var user     = await Data.CreateUserAsync("rev-create@e2e.com");
-        var landlord = await Data.CreateUserAsync("rev-land@e2e.com", role: "Landlord");
+        var landlord = await Data.CreateUserAsync("rev-land@e2e.com", role: "TenantLandlord");
         var apt      = await Data.CreateApartmentAsync(landlord.UserId);
         var client   = CreateAuthenticatedClient(user.UserId, user.UserGuid);
 
@@ -132,7 +132,7 @@ public class ReviewFavoriteE2eTests : E2eTestBase
     public async Task GetReviewsByApartmentId_Anonymous_Returns200()
     {
         // GetReviewsByApartmentId is AllowAnonymous
-        var landlord = await Data.CreateUserAsync("rev-apt-land@e2e.com", role: "Landlord");
+        var landlord = await Data.CreateUserAsync("rev-apt-land@e2e.com", role: "TenantLandlord");
         var apt      = await Data.CreateApartmentAsync(landlord.UserId);
 
         var response = await new GetReviewsByApartmentIdEndpoint(HttpClient).CallAsync(apt.ApartmentId);

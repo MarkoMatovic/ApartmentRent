@@ -42,7 +42,6 @@ public sealed class TokenProvider
             new Claim(ClaimTypes.Role, user.UserRole?.RoleName ?? "Guest"),
             new Claim("userId", user.UserId.ToString()),
             new Claim("isActive", user.IsActive.ToString()),
-            new Claim("isLookingForRoommate", user.IsLookingForRoommate.ToString()),
             new Claim("hasPersonalAnalytics", user.HasPersonalAnalytics.ToString()),
             new Claim("hasLandlordAnalytics", user.HasLandlordAnalytics.ToString()),
             new Claim("tokenBalance", user.TokenBalance.ToString()),

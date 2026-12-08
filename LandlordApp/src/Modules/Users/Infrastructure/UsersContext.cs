@@ -97,6 +97,7 @@ public class UsersContext : DbContext, IUnitOfWork
             entity.Property(e => e.ModifiedDate).HasColumnType("datetime");
             entity.Property(e => e.PhoneNumber).HasMaxLength(20);
             entity.Property(e => e.ProfilePicture);
+            entity.Property(e => e.ChatBackground).HasMaxLength(32);
             entity.Property(e => e.TwoFactorSecret).HasMaxLength(1000);
             entity.Property(e => e.TwoFactorRecoveryCodes).HasMaxLength(2000);
             entity.Property(e => e.UserGuid).HasDefaultValueSql("(newid())");

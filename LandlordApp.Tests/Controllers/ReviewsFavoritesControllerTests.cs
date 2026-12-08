@@ -77,7 +77,7 @@ public class ReviewsFavoritesControllerTests
     public async Task GetReviewById_ReturnsOk()
     {
         var response = new ReviewResponse { ReviewId = 3 };
-        _mockReviews.Setup(g => g.GetReviewByIdAsync(3)).ReturnsAsync(response);
+        _mockReviews.Setup(g => g.GetReviewByIdAsync(3, It.IsAny<int?>())).ReturnsAsync(response);
 
         var result = await _controller.GetReviewById(3);
 
@@ -87,7 +87,7 @@ public class ReviewsFavoritesControllerTests
     [Fact]
     public async Task GetReviewById_GrpcThrows_Propagates()
     {
-        _mockReviews.Setup(g => g.GetReviewByIdAsync(It.IsAny<int>()))
+        _mockReviews.Setup(g => g.GetReviewByIdAsync(It.IsAny<int>(), It.IsAny<int?>()))
             .ThrowsAsync(new Exception("gRPC unavailable"));
 
         Func<Task> act = () => _controller.GetReviewById(99);
@@ -101,7 +101,7 @@ public class ReviewsFavoritesControllerTests
     public async Task GetReviewsByApartmentId_ReturnsOkWithReviews()
     {
         var reviewsResponse = new GetReviewsResponse();
-        _mockReviews.Setup(g => g.GetReviewsByApartmentIdAsync(7)).ReturnsAsync(reviewsResponse);
+        _mockReviews.Setup(g => g.GetReviewsByApartmentIdAsync(7, It.IsAny<int?>())).ReturnsAsync(reviewsResponse);
 
         var result = await _controller.GetReviewsByApartmentId(7);
 
@@ -111,7 +111,7 @@ public class ReviewsFavoritesControllerTests
     [Fact]
     public async Task GetReviewsByApartmentId_GrpcThrows_Propagates()
     {
-        _mockReviews.Setup(g => g.GetReviewsByApartmentIdAsync(It.IsAny<int>()))
+        _mockReviews.Setup(g => g.GetReviewsByApartmentIdAsync(It.IsAny<int>(), It.IsAny<int?>()))
             .ThrowsAsync(new Exception("gRPC unavailable"));
 
         Func<Task> act = () => _controller.GetReviewsByApartmentId(7);

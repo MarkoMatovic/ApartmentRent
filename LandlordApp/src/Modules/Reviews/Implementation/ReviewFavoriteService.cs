@@ -1,6 +1,7 @@
 using Google.Protobuf.WellKnownTypes;
 using Lander.Helpers;
 using Lander.src.Common.Exceptions;
+using Lander.src.Common.Validation;
 using Lander.src.Modules.Reviews.Interfaces;
 using Lander.src.Modules.Reviews.Modules;
 using Lander.src.Modules.Reviews.proto;
@@ -22,10 +23,12 @@ namespace Lander.src.Modules.Reviews.Implementation;
 public class ReviewFavoriteService : IReviewFavoriteService
 {
     private readonly ReviewsContext _context;
+    private readonly IReviewEligibility _eligibility;
 
-    public ReviewFavoriteService(ReviewsContext context)
+    public ReviewFavoriteService(ReviewsContext context, IReviewEligibility eligibility)
     {
         _context = context;
+        _eligibility = eligibility;
     }
 
     public async Task<FavoriteResponse> CreateFavoriteAsync(CreateFavoriteRequest request)
@@ -58,6 +61,17 @@ public class ReviewFavoriteService : IReviewFavoriteService
         if (!Guid.TryParse(request.CreatedByGuid, out var reviewGuid))
             throw new ArgumentException("Invalid CreatedByGuid format", nameof(request));
 
+        // Only someone who lived in the apartment may review it, once, and never the landlord:
+        // before, anyone could rate any (even a nonexistent) apartment as often as they liked.
+        var apartment = await _eligibility.FindApartmentAsync(request.ApartmentId)
+            ?? throw new NotFoundException("Apartment", request.ApartmentId);
+        if (apartment.LandlordId == request.UserId)
+            throw new BusinessRuleException(BusinessErrorCodes.CannotReviewOwnApartment);
+        if (await _context.Reviews.AnyAsync(r => r.TenantId == request.UserId && r.ApartmentId == request.ApartmentId))
+            throw new BusinessRuleException(BusinessErrorCodes.ReviewAlreadyExists);
+        if (!await _eligibility.HasLivedThereAsync(request.UserId, request.ApartmentId))
+            throw new BusinessRuleException(BusinessErrorCodes.ReviewNotEligible);
+
         var review = new Review
         {
             TenantId = request.UserId,
@@ -86,60 +100,63 @@ public class ReviewFavoriteService : IReviewFavoriteService
         });
     }
 
-    public async Task<ReviewResponse> GetReviewByIdAsync(int reviewId)
+    public async Task<ReviewResponse> GetReviewByIdAsync(int reviewId, int? viewerId = null)
     {
         var review = await _context.Reviews
             .AsNoTracking()
             .Include(r => r.Tenant)
             .FirstOrDefaultAsync(r => r.ReviewId == reviewId);
 
-        if (review == null)
+        // A private review is only there for its author; to everyone else it does not exist.
+        if (review == null || (!review.IsPublic && (viewerId is null || viewerId != review.TenantId)))
             throw new NotFoundException($"Review with ID {reviewId} not found");
 
-        return ToResponse(review, review.Tenant is null ? null : new UserInfo
-        {
-            FirstName = review.Tenant.FirstName,
-            LastName = review.Tenant.LastName,
-            ProfilePicture = review.Tenant.ProfilePicture ?? string.Empty
-        });
+        return ToPublicResponse(review, viewerId);
     }
 
-    public async Task<GetReviewsResponse> GetReviewsByApartmentIdAsync(int apartmentId)
+    public async Task<GetReviewsResponse> GetReviewsByApartmentIdAsync(int apartmentId, int? viewerId = null)
     {
         var reviews = await _context.Reviews
             .AsNoTracking()
             .Include(r => r.Tenant)
             .Where(r => r.ApartmentId == apartmentId && r.IsPublic)
             .OrderByDescending(r => r.CreatedDate)
-            .Select(r => new ReviewResponse
-            {
-                ReviewId = r.ReviewId,
-                UserId = r.TenantId ?? 0,
-                ApartmentId = r.ApartmentId ?? 0,
-                Rating = r.Rating ?? 0,
-                Comment = r.ReviewText ?? string.Empty,
-                IsAnonymous = r.IsAnonymous,
-                IsPublic = r.IsPublic,
-                CreatedByGuid = r.CreatedByGuid.HasValue ? r.CreatedByGuid.Value.ToString() : string.Empty,
-                CreatedDate = r.CreatedDate.HasValue
-                    ? Timestamp.FromDateTime(r.CreatedDate.Value.ToUniversalTime())
-                    : null,
-                ModifiedByGuid = r.ModifiedByGuid.HasValue ? r.ModifiedByGuid.Value.ToString() : string.Empty,
-                ModifiedDate = r.ModifiedDate.HasValue
-                    ? Timestamp.FromDateTime(r.ModifiedDate.Value.ToUniversalTime())
-                    : null,
-                User = r.Tenant != null ? new UserInfo
-                {
-                    FirstName = r.Tenant.FirstName,
-                    LastName = r.Tenant.LastName,
-                    ProfilePicture = r.Tenant.ProfilePicture ?? string.Empty
-                } : null
-            })
             .ToListAsync();
 
         var response = new GetReviewsResponse();
-        response.Reviews.AddRange(reviews);
+        response.Reviews.AddRange(reviews.Select(r => ToPublicResponse(r, viewerId)));
         return response;
+    }
+
+    /// <summary>
+    /// What everyone may see of a review. No internal GUIDs, and for an anonymous review neither the
+    /// author's name nor id (only the author gets their own id back, to be able to delete it).
+    /// </summary>
+    private static ReviewResponse ToPublicResponse(Review r, int? viewerId)
+    {
+        var hideAuthor = r.IsAnonymous && (viewerId is null || viewerId != r.TenantId);
+        return new ReviewResponse
+        {
+            ReviewId = r.ReviewId,
+            UserId = hideAuthor ? 0 : r.TenantId ?? 0,
+            ApartmentId = r.ApartmentId ?? 0,
+            Rating = r.Rating ?? 0,
+            Comment = r.ReviewText ?? string.Empty,
+            IsAnonymous = r.IsAnonymous,
+            IsPublic = r.IsPublic,
+            CreatedDate = r.CreatedDate.HasValue
+                ? Timestamp.FromDateTime(r.CreatedDate.Value.ToUniversalTime())
+                : null,
+            ModifiedDate = r.ModifiedDate.HasValue
+                ? Timestamp.FromDateTime(r.ModifiedDate.Value.ToUniversalTime())
+                : null,
+            User = hideAuthor || r.Tenant is null ? null : new UserInfo
+            {
+                FirstName = r.Tenant.FirstName,
+                LastName = r.Tenant.LastName,
+                ProfilePicture = r.Tenant.ProfilePicture ?? string.Empty
+            }
+        };
     }
 
     public async Task<DeleteResponse> DeleteReviewAsync(int reviewId, string callerGuid)

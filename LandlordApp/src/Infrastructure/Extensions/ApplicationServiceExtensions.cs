@@ -101,6 +101,7 @@ public static class ApplicationServiceExtensions
         // Nightly jobs migrated to Hangfire recurring jobs (registered in Program.cs).
         services.AddTransient<Lander.src.Modules.MachineLearning.Services.PriceModelTrainingService>();
         services.AddTransient<Lander.src.Modules.Communication.Services.EmailLogCleanupService>();
+        services.AddTransient<Lander.src.Modules.Communication.Services.MessageRetentionService>();
         services.AddTransient<Lander.src.Modules.Listings.Services.ListingExpirationService>();
         services.AddTransient<Lander.src.Modules.Listings.Services.ApartmentGeocodingBackfillService>();
         services.AddScoped<INotificationService, NotificationService>();
@@ -205,6 +206,7 @@ public static class ApplicationServiceExtensions
         // to be a singleton gRPC client dialling GrpcServerUrl, which pointed back at
         // this same process (a loopback network hop for an in-process call).
         services.AddScoped<IReviewFavoriteService, ReviewFavoriteService>();
+        services.AddScoped<Lander.src.Modules.Reviews.Interfaces.IReviewEligibility, Lander.src.Modules.Reviews.Implementation.ReviewEligibility>();
 
         // .NET 10 Feature: Vector Search for semantic apartment search
         // Semantic search: multilingual-e5-small run in the app (downloaded once, see EmbeddingModelOptions).

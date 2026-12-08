@@ -14,7 +14,7 @@ namespace LandlordApp.Tests.E2eTests.Tests;
 ///   Tenant applies → Landlord sees application → Landlord approves → Tenant checks status
 ///
 /// Negative cases:
-///   Duplicate application, unauthorized access, role guards.
+///   Duplicate application, unauthorized access, someone else's apartment.
 /// </summary>
 [Collection(E2eCollection.Name)]
 public class ApartmentApplicationE2eTests : E2eTestBase
@@ -26,7 +26,7 @@ public class ApartmentApplicationE2eTests : E2eTestBase
     [Fact]
     public async Task Apply_AsTenant_Returns200WithApplicationId()
     {
-        var landlord  = await Data.CreateUserAsync("app-landlord1@e2e.com", role: "Landlord");
+        var landlord  = await Data.CreateUserAsync("app-landlord1@e2e.com", role: "TenantLandlord");
         var tenant    = await Data.CreateUserAsync("app-tenant1@e2e.com",   role: "Tenant");
         var apartment = await Data.CreateApartmentAsync(landlord.UserId);
         var client    = CreateAuthenticatedClient(tenant.UserId, tenant.UserGuid);
@@ -42,7 +42,7 @@ public class ApartmentApplicationE2eTests : E2eTestBase
     [Fact]
     public async Task Apply_WithoutAuth_Returns401()
     {
-        var landlord  = await Data.CreateUserAsync("app-landlord2@e2e.com", role: "Landlord");
+        var landlord  = await Data.CreateUserAsync("app-landlord2@e2e.com", role: "TenantLandlord");
         var apartment = await Data.CreateApartmentAsync(landlord.UserId);
 
         var response = await new ApplyForApartmentEndpoint(HttpClient).CallAsync(apartment.ApartmentId);
@@ -53,7 +53,7 @@ public class ApartmentApplicationE2eTests : E2eTestBase
     [Fact]
     public async Task Apply_Twice_ReturnsBadRequest()
     {
-        var landlord  = await Data.CreateUserAsync("app-landlord3@e2e.com", role: "Landlord");
+        var landlord  = await Data.CreateUserAsync("app-landlord3@e2e.com", role: "TenantLandlord");
         var tenant    = await Data.CreateUserAsync("app-tenant3@e2e.com",   role: "Tenant");
         var apartment = await Data.CreateApartmentAsync(landlord.UserId);
         var client    = CreateAuthenticatedClient(tenant.UserId, tenant.UserGuid);
@@ -69,12 +69,12 @@ public class ApartmentApplicationE2eTests : E2eTestBase
     [Fact]
     public async Task GetLandlordApplications_AsLandlord_ReturnsTenantApplications()
     {
-        var landlord  = await Data.CreateUserAsync("app-ll-view@e2e.com", role: "Landlord");
+        var landlord  = await Data.CreateUserAsync("app-ll-view@e2e.com", role: "TenantLandlord");
         var tenant    = await Data.CreateUserAsync("app-t-view@e2e.com",  role: "Tenant");
         var apartment = await Data.CreateApartmentAsync(landlord.UserId);
 
         var tenantClient   = CreateAuthenticatedClient(tenant.UserId, tenant.UserGuid);
-        var landlordClient = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, "Landlord");
+        var landlordClient = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, "TenantLandlord");
 
         await new ApplyForApartmentEndpoint(tenantClient).CallAsync(apartment.ApartmentId);
 
@@ -86,14 +86,48 @@ public class ApartmentApplicationE2eTests : E2eTestBase
     }
 
     [Fact]
-    public async Task GetLandlordApplications_AsTenant_ReturnsForbidden()
+    public async Task GetLandlordApplications_WithoutApartments_SeesNobodysApplications()
     {
-        var tenant = await Data.CreateUserAsync("app-tenant-forbidden@e2e.com", role: "Tenant");
-        var client = CreateAuthenticatedClient(tenant.UserId, tenant.UserGuid);
+        // Someone else's apartment has an application; a user who owns no apartment sees none of it.
+        var landlord  = await Data.CreateUserAsync("app-ll-other@e2e.com", role: "TenantLandlord");
+        var applicant = await Data.CreateUserAsync("app-t-other@e2e.com",  role: "Tenant");
+        var outsider  = await Data.CreateUserAsync("app-tenant-forbidden@e2e.com", role: "Tenant");
+        var apartment = await Data.CreateApartmentAsync(landlord.UserId);
+        await new ApplyForApartmentEndpoint(CreateAuthenticatedClient(applicant.UserId, applicant.UserGuid))
+            .CallAsync(apartment.ApartmentId);
 
-        var response = await new GetLandlordApplicationsEndpoint(client).CallAsync();
+        var response = await new GetLandlordApplicationsEndpoint(CreateAuthenticatedClient(outsider.UserId, outsider.UserGuid))
+            .CallAsync();
 
-        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await response.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().Should().BeEmpty();
+    }
+
+    // Real people never have the plain "Landlord" role: publishing the first listing makes a user
+    // "TenantLandlord", and buying analytics makes them "Premium Landlord". Both must be able to review.
+    [Theory]
+    [InlineData("TenantLandlord")]
+    [InlineData("Premium Landlord")]
+    public async Task ListingOwner_WithTheRoleRealUsersGet_SeesAndApprovesApplications(string role)
+    {
+        var slug      = role.Replace(" ", "").ToLowerInvariant();
+        var landlord  = await Data.CreateUserAsync($"app-real-{slug}@e2e.com", role: role);
+        var tenant    = await Data.CreateUserAsync($"app-real-t-{slug}@e2e.com", role: "Tenant");
+        var apartment = await Data.CreateApartmentAsync(landlord.UserId);
+        var tenantClient   = CreateAuthenticatedClient(tenant.UserId, tenant.UserGuid);
+        var landlordClient = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, role);
+
+        var applyBody = await (await new ApplyForApartmentEndpoint(tenantClient).CallAsync(apartment.ApartmentId))
+            .Content.ReadFromJsonAsync<JsonElement>();
+        var applicationId = applyBody.GetProperty("applicationId").GetInt32();
+
+        var list = await new GetLandlordApplicationsEndpoint(landlordClient).CallAsync();
+        list.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await list.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray()
+            .Select(a => a.GetProperty("applicationId").GetInt32()).Should().Contain(applicationId);
+
+        var approve = await new UpdateApplicationStatusEndpoint(landlordClient).CallAsync(applicationId, "Approved");
+        approve.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     // ── Tenant view ───────────────────────────────────────────────────────────
@@ -101,7 +135,7 @@ public class ApartmentApplicationE2eTests : E2eTestBase
     [Fact]
     public async Task GetTenantApplications_ReturnsOwnApplications()
     {
-        var landlord  = await Data.CreateUserAsync("app-ll-tv@e2e.com", role: "Landlord");
+        var landlord  = await Data.CreateUserAsync("app-ll-tv@e2e.com", role: "TenantLandlord");
         var tenantA   = await Data.CreateUserAsync("app-ta-tv@e2e.com", role: "Tenant");
         var tenantB   = await Data.CreateUserAsync("app-tb-tv@e2e.com", role: "Tenant");
         var apartment = await Data.CreateApartmentAsync(landlord.UserId);
@@ -127,12 +161,12 @@ public class ApartmentApplicationE2eTests : E2eTestBase
     [Fact]
     public async Task FullFlow_TenantApplies_LandlordApproves_TenantSeesApproved()
     {
-        var landlord  = await Data.CreateUserAsync("app-ll-full@e2e.com", role: "Landlord");
+        var landlord  = await Data.CreateUserAsync("app-ll-full@e2e.com", role: "TenantLandlord");
         var tenant    = await Data.CreateUserAsync("app-t-full@e2e.com",  role: "Tenant");
         var apartment = await Data.CreateApartmentAsync(landlord.UserId);
 
         var tenantClient   = CreateAuthenticatedClient(tenant.UserId, tenant.UserGuid);
-        var landlordClient = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, "Landlord");
+        var landlordClient = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, "TenantLandlord");
 
         // 1. Tenant applies
         var applyResp = await new ApplyForApartmentEndpoint(tenantClient).CallAsync(apartment.ApartmentId);
@@ -158,13 +192,13 @@ public class ApartmentApplicationE2eTests : E2eTestBase
     [Fact]
     public async Task UpdateStatus_ByNonOwnerLandlord_ReturnsForbidOrNotFound()
     {
-        var ownerLandlord   = await Data.CreateUserAsync("app-owner-ll@e2e.com",    role: "Landlord");
-        var intruderLandlord = await Data.CreateUserAsync("app-intruder-ll@e2e.com", role: "Landlord");
+        var ownerLandlord   = await Data.CreateUserAsync("app-owner-ll@e2e.com",    role: "TenantLandlord");
+        var intruderLandlord = await Data.CreateUserAsync("app-intruder-ll@e2e.com", role: "TenantLandlord");
         var tenant           = await Data.CreateUserAsync("app-tenant-sec@e2e.com",  role: "Tenant");
         var apartment        = await Data.CreateApartmentAsync(ownerLandlord.UserId);
 
         var tenantClient    = CreateAuthenticatedClient(tenant.UserId, tenant.UserGuid);
-        var intruderClient  = CreateAuthenticatedClient(intruderLandlord.UserId, intruderLandlord.UserGuid, "Landlord");
+        var intruderClient  = CreateAuthenticatedClient(intruderLandlord.UserId, intruderLandlord.UserGuid, "TenantLandlord");
 
         var applyResp = await new ApplyForApartmentEndpoint(tenantClient).CallAsync(apartment.ApartmentId);
         var appId     = (await applyResp.Content.ReadFromJsonAsync<JsonElement>())

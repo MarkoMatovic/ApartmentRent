@@ -14,6 +14,7 @@ export const mergeProfile = (user: User, profile: User): User => ({
   chatHistoryConsent: profile.chatHistoryConsent,
   profileVisibility: profile.profileVisibility,
   isIncognito: profile.isIncognito,
+  chatBackground: profile.chatBackground ?? null,
   twoFactorEnabled: profile.twoFactorEnabled,
   twoFactorRequired: profile.twoFactorRequired,
 });

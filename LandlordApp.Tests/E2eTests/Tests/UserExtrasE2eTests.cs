@@ -12,7 +12,6 @@ namespace LandlordApp.Tests.E2eTests.Tests;
 ///   – ForgotPassword / ResetPassword (AllowAnonymous)
 ///   – VerifyEmail (AllowAnonymous)
 ///   – ExportUserData (Authorize + ownership)
-///   – UpdateRoommateStatus (Authorize + ownership)
 ///   – ReactivateUser (Admin only)
 /// </summary>
 [Collection(E2eCollection.Name)]
@@ -136,39 +135,6 @@ public class UserExtrasE2eTests : E2eTestBase
         var user = await Data.CreateUserAsync("usr-exp-na@e2e.com");
 
         var response = await new ExportUserDataEndpoint(HttpClient).CallAsync(user.UserId);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
-    // ── UpdateRoommateStatus [Authorize + ownership] ──────────────────────────
-
-    [Fact]
-    public async Task UpdateRoommateStatus_AsOwner_Returns200()
-    {
-        var user   = await Data.CreateUserAsync("usr-rmst-own@e2e.com");
-        var client = CreateAuthenticatedClient(user.UserId, user.UserGuid);
-
-        var response = await new UpdateRoommateStatusEndpoint(client).CallAsync(user.UserGuid, isActive: true);
-
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-    }
-
-    [Fact]
-    public async Task UpdateRoommateStatus_AsOtherUser_Returns403()
-    {
-        var owner    = await Data.CreateUserAsync("usr-rmst-target@e2e.com");
-        var intruder = await Data.CreateUserAsync("usr-rmst-int@e2e.com");
-        var client   = CreateAuthenticatedClient(intruder.UserId, intruder.UserGuid);
-
-        var response = await new UpdateRoommateStatusEndpoint(client).CallAsync(owner.UserGuid, isActive: false);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-    }
-
-    [Fact]
-    public async Task UpdateRoommateStatus_WithoutAuth_Returns401()
-    {
-        var response = await new UpdateRoommateStatusEndpoint(HttpClient).CallAsync(Guid.NewGuid(), isActive: true);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }

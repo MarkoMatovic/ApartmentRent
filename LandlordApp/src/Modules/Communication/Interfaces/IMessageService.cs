@@ -18,6 +18,8 @@ public interface IMessageService
     /// </summary>
     Task<int> MarkConversationAsReadAsync(int userId, int otherUserId);
     Task<bool> IsMessageRecipientAsync(int messageId, int userId);
+    /// <summary>Whether the two have exchanged at least one message.</summary>
+    Task<bool> HaveConversationAsync(int userId, int otherUserId);
     Task<int> GetUnreadCountAsync(int userId);
     Task<MessageDto?> GetMessageByIdAsync(int messageId);
     

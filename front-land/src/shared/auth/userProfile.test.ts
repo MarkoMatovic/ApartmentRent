@@ -14,8 +14,10 @@ describe('mergeProfile', () => {
       isIncognito: false,
       analyticsConsent: true,
       chatHistoryConsent: false,
+      chatBackground: 'mint',
     });
 
+    expect(merged.chatBackground).toBe('mint');
     expect(merged.profilePicture).toBe('data:image/png;base64,AAAA');
     expect(merged.dateOfBirth).toBe('1995-04-12');
     expect(merged.profileVisibility).toBe(true);

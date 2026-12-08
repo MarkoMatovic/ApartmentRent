@@ -39,8 +39,11 @@ public class ApartmentApplicationsController : ApiControllerBase
         return Ok(result);
     }
 
+    // Any signed-in user: the list holds only applications for the caller's own apartments, and changing a
+    // status checks that the caller owns the apartment. Not a role check: people who publish a listing get
+    // TenantLandlord or Premium Landlord, never plain Landlord, so a role check shut them out.
     [HttpGet(ApiActionsV1.GetLandlordApplications, Name = nameof(ApiActionsV1.GetLandlordApplications))]
-    [Authorize(Policy = "LandlordPolicy")]
+    [Authorize]
     public async Task<IActionResult> GetLandlordApplications()
     {
         var user = await GetCurrentUserAsync();
@@ -62,7 +65,7 @@ public class ApartmentApplicationsController : ApiControllerBase
     }
 
     [HttpPut(ApiActionsV1.UpdateApplicationStatus, Name = nameof(ApiActionsV1.UpdateApplicationStatus))]
-    [Authorize(Policy = "LandlordPolicy")]
+    [Authorize]
     public async Task<IActionResult> UpdateStatus(int id, [FromBody] UpdateApplicationStatusInputDto input)
     {
         var user = await GetCurrentUserAsync();

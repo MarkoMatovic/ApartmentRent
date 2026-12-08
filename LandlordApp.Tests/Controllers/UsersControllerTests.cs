@@ -8,6 +8,7 @@ using Microsoft.Extensions.Configuration;
 using System.Security.Claims;
 using Lander;
 using Lander.Helpers;
+using Lander.src.Modules.Communication.Interfaces;
 using Lander.src.Modules.Users.Controllers;
 using Lander.src.Modules.Users.Domain.Aggregates.RolesAggregate;
 using Lander.src.Modules.Users.Dtos.Dto;
@@ -176,7 +177,7 @@ public class UsersControllerTests : IDisposable
         var profile = new UserProfileDto { UserId = TestUserId, Email = "a@b.com" };
         _mockUserService.Setup(s => s.GetUserProfileAsync(TestUserId)).ReturnsAsync(profile);
 
-        var result = await _controller.GetUserProfile(TestUserId);
+        var result = await _controller.GetUserProfile(TestUserId, Mock.Of<IMessageService>());
 
         result.Result.Should().BeOfType<OkObjectResult>()
             .Which.Value.Should().Be(profile);
@@ -187,9 +188,39 @@ public class UsersControllerTests : IDisposable
     {
         _mockUserService.Setup(s => s.GetUserProfileAsync(99)).ReturnsAsync((UserProfileDto?)null);
 
-        var result = await _controller.GetUserProfile(99);
+        var result = await _controller.GetUserProfile(99, Mock.Of<IMessageService>());
 
         result.Result.Should().BeOfType<NotFoundObjectResult>();
+    }
+
+    [Fact]
+    public async Task GetUserProfile_HiddenProfileOfSomeoneElse_ReturnsNotFound()
+    {
+        const int otherId = 77;
+        _mockUserService.Setup(s => s.GetUserProfileAsync(otherId))
+            .ReturnsAsync(new UserProfileDto { UserId = otherId, FirstName = "Skriven", ProfileVisibility = false });
+        var messages = new Mock<IMessageService>();
+        messages.Setup(m => m.HaveConversationAsync(TestUserId, otherId)).ReturnsAsync(false);
+
+        var result = await _controller.GetUserProfile(otherId, messages.Object);
+
+        result.Result.Should().BeOfType<NotFoundObjectResult>();
+    }
+
+    [Fact]
+    public async Task GetUserProfile_HiddenProfileOfSomeoneYouTalkTo_ReturnsOkWithoutPrivateData()
+    {
+        const int otherId = 77;
+        _mockUserService.Setup(s => s.GetUserProfileAsync(otherId))
+            .ReturnsAsync(new UserProfileDto { UserId = otherId, FirstName = "Skriven", Email = "x@y.test", ProfileVisibility = false });
+        var messages = new Mock<IMessageService>();
+        messages.Setup(m => m.HaveConversationAsync(TestUserId, otherId)).ReturnsAsync(true);
+
+        var result = await _controller.GetUserProfile(otherId, messages.Object);
+
+        var profile = result.Result.Should().BeOfType<OkObjectResult>().Which.Value.Should().BeOfType<UserProfileDto>().Subject;
+        profile.FirstName.Should().Be("Skriven");
+        profile.Email.Should().BeEmpty();
     }
 
     [Fact]
@@ -359,31 +390,6 @@ public class UsersControllerTests : IDisposable
         Func<Task> act = async () => await _controller.SendVerificationEmail(TestUserId);
 
         await act.Should().ThrowAsync<Exception>().WithMessage("Email error");
-    }
-
-    // ─── UpdateRoommateStatus ─────────────────────────────────────────────────
-
-    [Fact]
-    public async Task UpdateRoommateStatus_ReturnsOk()
-    {
-        var dto = new UpdateRoommateStatusInputDto { UserGuid = TestGuid, IsLookingForRoommate = true };
-        _mockUserService.Setup(s => s.UpdateRoommateStatusAsync(dto)).Returns(Task.CompletedTask);
-
-        var result = await _controller.UpdateRoommateStatus(dto);
-
-        result.Should().BeOfType<OkObjectResult>();
-    }
-
-    [Fact]
-    public async Task UpdateRoommateStatus_ServiceThrows_PropagatesException()
-    {
-        var dto = new UpdateRoommateStatusInputDto { UserGuid = TestGuid, IsLookingForRoommate = false };
-        _mockUserService.Setup(s => s.UpdateRoommateStatusAsync(dto))
-            .ThrowsAsync(new Exception("Status error"));
-
-        Func<Task> act = async () => await _controller.UpdateRoommateStatus(dto);
-
-        await act.Should().ThrowAsync<Exception>().WithMessage("Status error");
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────

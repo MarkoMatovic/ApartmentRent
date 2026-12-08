@@ -34,7 +34,7 @@ public class ChatGroupE2eTests : E2eTestBase
     {
         var ana = await NewPerson($"grp-a-{tag}@e2e.com");
         var marko = await NewPerson($"grp-b-{tag}@e2e.com");
-        var landlord = await NewPerson($"grp-l-{tag}@e2e.com", "Landlord");
+        var landlord = await NewPerson($"grp-l-{tag}@e2e.com", "TenantLandlord");
 
         var proposal = await Json(await ana.Client.PostAsJsonAsync($"{Pairing}/propose", new { PartnerUserId = marko.UserId }));
         (await marko.Client.PostAsync($"{Pairing}/{proposal.GetProperty("pairingId").GetInt32()}/accept", null))
@@ -68,7 +68,7 @@ public class ChatGroupE2eTests : E2eTestBase
     public async Task Open_WithoutARoommate_Returns422WithCode()
     {
         var ana = await NewPerson("grp-a-solo@e2e.com");
-        var landlord = await NewPerson("grp-l-solo@e2e.com", "Landlord");
+        var landlord = await NewPerson("grp-l-solo@e2e.com", "TenantLandlord");
         await Data.CreateMessageAsync(ana.UserId, landlord.UserId, "Zdravo");
 
         var response = await ana.Client.PostAsJsonAsync($"{Groups}/open", new { OtherUserId = landlord.UserId });
@@ -94,7 +94,7 @@ public class ChatGroupE2eTests : E2eTestBase
     {
         var ana = await NewPerson("grp-a-shared@e2e.com");
         var marko = await NewPerson("grp-b-shared@e2e.com");
-        var landlord = await NewPerson("grp-l-shared@e2e.com", "Landlord");
+        var landlord = await NewPerson("grp-l-shared@e2e.com", "TenantLandlord");
         var proposal = await Json(await ana.Client.PostAsJsonAsync($"{Pairing}/propose", new { PartnerUserId = marko.UserId }));
         await marko.Client.PostAsync($"{Pairing}/{proposal.GetProperty("pairingId").GetInt32()}/accept", null);
         var apartment = await Data.CreateApartmentAsync(landlord.UserId, title: "Stan sa balkonom");

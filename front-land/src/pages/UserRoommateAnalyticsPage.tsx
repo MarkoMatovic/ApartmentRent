@@ -87,7 +87,7 @@ const PersonalAnalyticsPage: React.FC = () => {
     if (!user) {
         return (
             <Container sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
-                <Alert severity="warning">{t('analytics:roommateAnalytics:loginRequired')}</Alert>
+                <Alert severity="warning">{t('roommateAnalytics:loginRequired')}</Alert>
             </Container>
         );
     }
@@ -105,10 +105,10 @@ const PersonalAnalyticsPage: React.FC = () => {
     return (
         <Container maxWidth="xl" sx={{ mt: 4, mb: 4 }}>
             <Typography variant="h4" gutterBottom>
-                {t('analytics:analytics:personalAnalytics')}
+                {t('analytics:analytics.personalAnalytics')}
             </Typography>
             <Typography variant="body2" color="text.secondary" gutterBottom>
-                {t('analytics:analytics:viewYourActivity')}
+                {t('analytics:analytics.viewYourActivity')}
             </Typography>
 
             <PremiumBlur requiredFeature="personalAnalytics">
@@ -119,7 +119,7 @@ const PersonalAnalyticsPage: React.FC = () => {
                             <CardContent>
                                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                                     <HomeIcon color="primary" sx={{ mr: 1 }} />
-                                    <Typography variant="h6">{t('analytics:analytics:viewedApartments')}</Typography>
+                                    <Typography variant="h6">{t('analytics:analytics.viewedApartments')}</Typography>
                                 </Box>
                                 <Typography variant="h4">{viewedApartments?.length || 0}</Typography>
                             </CardContent>
@@ -131,7 +131,7 @@ const PersonalAnalyticsPage: React.FC = () => {
                             <CardContent>
                                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                                     <VisibilityIcon color="success" sx={{ mr: 1 }} />
-                                    <Typography variant="h6">{t('analytics:analytics:myApartmentViews')}</Typography>
+                                    <Typography variant="h6">{t('analytics:analytics.myApartmentViews')}</Typography>
                                 </Box>
                                 <Typography variant="h4">{totalApartmentViewsOfMine}</Typography>
                             </CardContent>
@@ -143,7 +143,7 @@ const PersonalAnalyticsPage: React.FC = () => {
                             <CardContent>
                                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                                     <MessageIcon color="info" sx={{ mr: 1 }} />
-                                    <Typography variant="h6">{t('analytics:analytics:messagesSent')}</Typography>
+                                    <Typography variant="h6">{t('analytics:analytics.messagesSent')}</Typography>
                                 </Box>
                                 <Typography variant="h4">{messagesSent || 0}</Typography>
                             </CardContent>
@@ -155,19 +155,19 @@ const PersonalAnalyticsPage: React.FC = () => {
                 <Paper sx={{ mt: 4, p: 3 }}>
                     <Typography variant="h5" gutterBottom>
                         <HomeIcon sx={{ verticalAlign: 'middle', mr: 1 }} />
-                        {t('analytics:analytics:apartmentsMostViewed')}
+                        {t('analytics:analytics.apartmentsMostViewed')}
                     </Typography>
                     {viewedError ? (
-                        <Alert severity="error">{t('analytics:analytics:errorLoading')}</Alert>
+                        <Alert severity="error">{t('analytics:analytics.errorLoading')}</Alert>
                     ) : viewedApartments && viewedApartments.length > 0 ? (
                         <TableContainer>
                             <Table>
                                 <TableHead>
                                     <TableRow>
-                                        <TableCell>{t('analytics:analytics:rank')}</TableCell>
-                                        <TableCell>{t('analytics:analytics:apartment')}</TableCell>
-                                        <TableCell>{t('analytics:analytics:details')}</TableCell>
-                                        <TableCell align="right">{t('analytics:analytics:views')}</TableCell>
+                                        <TableCell>{t('analytics:analytics.rank')}</TableCell>
+                                        <TableCell>{t('analytics:analytics.apartment')}</TableCell>
+                                        <TableCell>{t('analytics:analytics.details')}</TableCell>
+                                        <TableCell align="right">{t('analytics:analytics.views')}</TableCell>
                                     </TableRow>
                                 </TableHead>
                                 <TableBody>
@@ -198,7 +198,7 @@ const PersonalAnalyticsPage: React.FC = () => {
                             </Table>
                         </TableContainer>
                     ) : (
-                        <Alert severity="info">{t('analytics:analytics:noApartmentsViewed')}</Alert>
+                        <Alert severity="info">{t('analytics:analytics.noApartmentsViewed')}</Alert>
                     )}
                 </Paper>
 
@@ -206,20 +206,20 @@ const PersonalAnalyticsPage: React.FC = () => {
                 <Paper sx={{ mt: 4, p: 3 }}>
                     <Typography variant="h5" gutterBottom>
                         <VisibilityIcon sx={{ verticalAlign: 'middle', mr: 1 }} />
-                        {t('analytics:analytics:myApartmentsStats')}
+                        {t('analytics:analytics.myApartmentsStats')}
                     </Typography>
                     {landlordError ? (
-                        <Alert severity="error">{t('analytics:analytics:errorLoading')}</Alert>
+                        <Alert severity="error">{t('analytics:analytics.errorLoading')}</Alert>
                     ) : myApartmentViews && myApartmentViews.length > 0 ? (
                         <TableContainer>
                             <Table>
                                 <TableHead>
                                     <TableRow>
-                                        <TableCell>{t('analytics:analytics:apartment')}</TableCell>
-                                        <TableCell>{t('analytics:analytics:city')}</TableCell>
-                                        <TableCell>{t('analytics:analytics:price')}</TableCell>
-                                        <TableCell align="right">{t('analytics:analytics:viewCount')}</TableCell>
-                                        <TableCell>{t('analytics:analytics:lastViewed')}</TableCell>
+                                        <TableCell>{t('analytics:analytics.apartment')}</TableCell>
+                                        <TableCell>{t('analytics:analytics.city')}</TableCell>
+                                        <TableCell>{t('analytics:analytics.price')}</TableCell>
+                                        <TableCell align="right">{t('analytics:analytics.viewCount')}</TableCell>
+                                        <TableCell>{t('analytics:analytics.lastViewed')}</TableCell>
                                     </TableRow>
                                 </TableHead>
                                 <TableBody>
@@ -253,7 +253,7 @@ const PersonalAnalyticsPage: React.FC = () => {
                             </Table>
                         </TableContainer>
                     ) : (
-                        <Alert severity="info">{t('analytics:analytics:noApartmentsOwned')}</Alert>
+                        <Alert severity="info">{t('analytics:analytics.noApartmentsOwned')}</Alert>
                     )}
                 </Paper>
                 {/* Roommate Analytics */}
@@ -261,7 +261,7 @@ const PersonalAnalyticsPage: React.FC = () => {
                     <>
                         <Typography variant="h5" sx={{ mt: 5, mb: 2 }} gutterBottom>
                             <PeopleIcon sx={{ verticalAlign: 'middle', mr: 1 }} />
-                            {t('analytics:analytics:roommateActivity', { defaultValue: 'Roommate Activity' })}
+                            {t('analytics:analytics.roommateActivity', { defaultValue: 'Roommate Activity' })}
                         </Typography>
 
                         {roommateSummary && (
@@ -273,7 +273,7 @@ const PersonalAnalyticsPage: React.FC = () => {
                                                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                                                     <VisibilityIcon color="primary" sx={{ mr: 1 }} />
                                                     <Typography variant="subtitle2">
-                                                        {t('analytics:analytics:roommateViews', { defaultValue: 'Roommate Views' })}
+                                                        {t('analytics:analytics.roommateViews', { defaultValue: 'Roommate Views' })}
                                                     </Typography>
                                                 </Box>
                                                 <Typography variant="h5">{roommateSummary.roommateViews}</Typography>
@@ -288,7 +288,7 @@ const PersonalAnalyticsPage: React.FC = () => {
                                                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                                                     <SearchIcon color="secondary" sx={{ mr: 1 }} />
                                                     <Typography variant="subtitle2">
-                                                        {t('analytics:analytics:searches', { defaultValue: 'Searches' })}
+                                                        {t('analytics:analytics.searches', { defaultValue: 'Searches' })}
                                                     </Typography>
                                                 </Box>
                                                 <Typography variant="h5">{roommateSummary.searches}</Typography>
@@ -303,15 +303,15 @@ const PersonalAnalyticsPage: React.FC = () => {
                             <Paper sx={{ mt: 2, p: 3 }}>
                                 <Typography variant="h6" gutterBottom>
                                     <PeopleIcon sx={{ verticalAlign: 'middle', mr: 1 }} />
-                                    {t('analytics:analytics:topViewedRoommates', { defaultValue: 'Most Viewed Roommates' })}
+                                    {t('analytics:analytics.topViewedRoommates', { defaultValue: 'Most Viewed Roommates' })}
                                 </Typography>
                                 <TableContainer>
                                     <Table size="small">
                                         <TableHead>
                                             <TableRow>
-                                                <TableCell>{t('analytics:analytics:rank')}</TableCell>
-                                                <TableCell>{t('analytics:analytics:roommate', { defaultValue: 'Roommate' })}</TableCell>
-                                                <TableCell align="right">{t('analytics:analytics:views')}</TableCell>
+                                                <TableCell>{t('analytics:analytics.rank')}</TableCell>
+                                                <TableCell>{t('analytics:analytics.roommate', { defaultValue: 'Roommate' })}</TableCell>
+                                                <TableCell align="right">{t('analytics:analytics.views')}</TableCell>
                                             </TableRow>
                                         </TableHead>
                                         <TableBody>
@@ -343,7 +343,7 @@ const PersonalAnalyticsPage: React.FC = () => {
                             <Paper sx={{ mt: 3, p: 3 }}>
                                 <Typography variant="h6" gutterBottom>
                                     <SearchIcon sx={{ verticalAlign: 'middle', mr: 1 }} />
-                                    {t('analytics:analytics:recentSearches', { defaultValue: 'Recent Searches' })}
+                                    {t('analytics:analytics.recentSearches', { defaultValue: 'Recent Searches' })}
                                 </Typography>
                                 <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
                                     {userSearches.map((s: any, index: number) => (

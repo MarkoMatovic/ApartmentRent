@@ -147,8 +147,10 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         // independent of email (which needs Brevo configured). Best-effort — never fails fulfillment.
         await SendPurchaseNotificationAsync(userId, planId);
 
-        // Send order confirmation email (best-effort — never fail the fulfillment).
-        _ = SendConfirmationEmailAsync(userId, planId, orderReference);
+        // Send order confirmation email (best-effort — never fail the fulfillment). Awaited: it reads the
+        // buyer through this request's database context, which is disposed once the request ends, so a
+        // fire-and-forget send could lose the email (and kept querying after the caller had moved on).
+        await SendConfirmationEmailAsync(userId, planId, orderReference);
 
         return true;
     }
@@ -260,19 +262,15 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         };
         await _userService.UpgradeUserRoleAsync(userId, targetRoleName);
 
-        var updateDto = new UserProfileUpdateInputDto
-        {
-            FirstName = userProfile.FirstName, LastName = userProfile.LastName,
-            PhoneNumber = userProfile.PhoneNumber,
-            DateOfBirth = userProfile.DateOfBirth, HasPersonalAnalytics = true
-        };
-        await _userService.UpdateUserProfileAsync(userId, updateDto);
-
-        // Set AnalyticsUntil with stacking: monthly = +30 days, yearly = +365 days.
+        // Switch analytics on and set AnalyticsUntil with stacking: monthly = +30 days, yearly = +365 days.
+        // Written directly: the profile update deliberately ignores HasPersonalAnalytics (a user must not
+        // be able to turn it on for themselves), so going through it left paid analytics switched off,
+        // and the expiration job, which looks for the flag, never took it away again.
         var days = planId.Contains("yearly", StringComparison.OrdinalIgnoreCase) ? 365 : 30;
         await _usersContext.Database.ExecuteSqlRawAsync(
             @"UPDATE [UsersRoles].[Users]
-              SET AnalyticsUntil = CASE
+              SET HasPersonalAnalytics = 1,
+                  AnalyticsUntil = CASE
                 WHEN AnalyticsUntil IS NOT NULL AND AnalyticsUntil > GETUTCDATE()
                 THEN DATEADD(day, {0}, AnalyticsUntil)
                 ELSE DATEADD(day, {0}, GETUTCDATE())

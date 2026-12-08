@@ -84,6 +84,8 @@ public static class ImageProcessing
 
     public static byte[] Png(SKBitmap bitmap) => Encode(bitmap, SKEncodedImageFormat.Png, 100);
 
+    public static byte[] Jpeg(SKBitmap bitmap, int quality) => Encode(bitmap, SKEncodedImageFormat.Jpeg, quality);
+
     /// <summary>Turns a photo upright from its EXIF orientation (phones store most photos sideways).</summary>
     internal static SKBitmap Upright(SKBitmap source, SKEncodedOrigin origin)
     {

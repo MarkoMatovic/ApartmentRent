@@ -172,17 +172,43 @@ public static class RateLimitingServiceExtensions
                         QueueLimit = 0
                     }));
 
-            // Limit za SignalR upgrade konekcije — max 20 novih konekcija po IP-u u minuti (S-13 fix)
-            options.AddPolicy<string>("signalr", httpContext =>
-                RateLimitPartition.GetFixedWindowLimiter(
-                    partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "anon",
+            // CHAT-UPLOAD: files sent in chat, per user. It used to share the strict "auth" limit
+            // (5 / 30 s per IP) with forgot-password, so a few photos blocked password resets on
+            // the same network and vice versa.
+            options.AddPolicy<string>("chat-upload", httpContext =>
+            {
+                var userKey = httpContext.User?.FindFirst("userId")?.Value
+                    ?? httpContext.Connection.RemoteIpAddress?.ToString()
+                    ?? "anon";
+                return RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: $"chatfile:{userKey}",
                     factory: _ => new FixedWindowRateLimiterOptions
                     {
                         PermitLimit = 20,
+                        Window = TimeSpan.FromMinutes(5),
+                        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                        QueueLimit = 0
+                    });
+            });
+
+            // SignalR: every HTTP request to the hubs (negotiate, and each long-polling round trip when
+            // WebSockets are blocked). Per signed-in user, so people behind one IP (a company, mobile
+            // carrier NAT) no longer share 20 requests a minute; anonymous requests stay per IP.
+            options.AddPolicy<string>("signalr", httpContext =>
+            {
+                var userId = httpContext.User?.FindFirst("userId")?.Value;
+                return RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: userId is not null
+                        ? $"hub:user:{userId}"
+                        : $"hub:ip:{httpContext.Connection.RemoteIpAddress}",
+                    factory: _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = userId is not null ? 120 : 20,
                         Window = TimeSpan.FromMinutes(1),
                         QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                         QueueLimit = 0
-                    }));
+                    });
+            });
 
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
                 RateLimitPartition.GetFixedWindowLimiter(

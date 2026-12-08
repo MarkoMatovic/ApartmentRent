@@ -21,10 +21,10 @@ public class AuthE2eTests : E2eTestBase
     [Fact]
     public async Task Login_ValidCredentials_Returns200AndAccessToken()
     {
-        await Data.CreateUserAsync("login-ok@e2e.com", "Pass123!");
+        await Data.CreateUserAsync("login-ok@e2e.com", "Kljuc#2026Stan");
 
         var response = await new LoginEndpoint(HttpClient)
-            .CallAsync(new LoginRequest("login-ok@e2e.com", "Pass123!"));
+            .CallAsync(new LoginRequest("login-ok@e2e.com", "Kljuc#2026Stan"));
 
         response.AccessToken.Should().NotBeNullOrEmpty();
     }
@@ -32,7 +32,7 @@ public class AuthE2eTests : E2eTestBase
     [Fact]
     public async Task Login_WrongPassword_Returns401()
     {
-        await Data.CreateUserAsync("login-wrong@e2e.com", "Pass123!");
+        await Data.CreateUserAsync("login-wrong@e2e.com", "Kljuc#2026Stan");
 
         var raw = await new LoginEndpoint(HttpClient)
             .CallRawAsync(new LoginRequest("login-wrong@e2e.com", "WRONG"));
@@ -44,7 +44,7 @@ public class AuthE2eTests : E2eTestBase
     public async Task Login_UnknownEmail_Returns401()
     {
         var raw = await new LoginEndpoint(HttpClient)
-            .CallRawAsync(new LoginRequest("nobody@e2e.com", "Pass123!"));
+            .CallRawAsync(new LoginRequest("nobody@e2e.com", "Kljuc#2026Stan"));
 
         raw.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
@@ -52,10 +52,10 @@ public class AuthE2eTests : E2eTestBase
     [Fact]
     public async Task Login_InactiveUser_Returns403WithEmailNotVerified()
     {
-        await Data.CreateUserAsync("inactive@e2e.com", "Pass123!", isActive: false);
+        await Data.CreateUserAsync("inactive@e2e.com", "Kljuc#2026Stan", isActive: false);
 
         var raw = await new LoginEndpoint(HttpClient)
-            .CallRawAsync(new LoginRequest("inactive@e2e.com", "Pass123!"));
+            .CallRawAsync(new LoginRequest("inactive@e2e.com", "Kljuc#2026Stan"));
 
         raw.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         var body = await raw.Content.ReadFromJsonAsync<JsonElement>();
@@ -67,13 +67,13 @@ public class AuthE2eTests : E2eTestBase
     [Fact]
     public async Task FullFlow_Login_RefreshToken_Logout_AllSucceed()
     {
-        await Data.CreateUserAsync("flow@e2e.com", "Pass123!");
+        await Data.CreateUserAsync("flow@e2e.com", "Kljuc#2026Stan");
 
         // 1. Login — cookie + access token
         var loginResp = await HttpClient.PostAsJsonAsync("/api/v1/auth/login", new
         {
             Email    = "flow@e2e.com",
-            Password = "Pass123!"
+            Password = "Kljuc#2026Stan"
         });
         loginResp.StatusCode.Should().Be(HttpStatusCode.OK);
         var loginBody   = await loginResp.Content.ReadFromJsonAsync<JsonElement>();
@@ -104,7 +104,7 @@ public class AuthE2eTests : E2eTestBase
     /// <summary>Signs in and returns the refresh token the server put in the cookie.</summary>
     private static async Task<string> SignInAsync(HttpClient device, string email)
     {
-        var response = await device.PostAsJsonAsync("/api/v1/auth/login", new { Email = email, Password = "Pass123!" });
+        var response = await device.PostAsJsonAsync("/api/v1/auth/login", new { Email = email, Password = "Kljuc#2026Stan" });
         response.EnsureSuccessStatusCode();
         var access = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessToken").GetString();
         device.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", access);
@@ -126,7 +126,7 @@ public class AuthE2eTests : E2eTestBase
     [Fact]
     public async Task Sessions_SigningInOnASecondDevice_KeepsTheFirstOneSignedIn()
     {
-        await Data.CreateUserAsync("two-devices@e2e.com", "Pass123!");
+        await Data.CreateUserAsync("two-devices@e2e.com", "Kljuc#2026Stan");
         var laptop = NewDevice();
         var phone  = NewDevice();
         await SignInAsync(laptop, "two-devices@e2e.com");
@@ -139,7 +139,7 @@ public class AuthE2eTests : E2eTestBase
     [Fact]
     public async Task Sessions_Refresh_ExchangesTheCookie_AndTheOldValueStopsWorking()
     {
-        await Data.CreateUserAsync("rotate@e2e.com", "Pass123!");
+        await Data.CreateUserAsync("rotate@e2e.com", "Kljuc#2026Stan");
         var device = NewDevice();
         var first  = await SignInAsync(device, "rotate@e2e.com");
 
@@ -153,7 +153,7 @@ public class AuthE2eTests : E2eTestBase
     [Fact]
     public async Task Sessions_TwoTabsRefreshingAtTheSameMoment_BothStaySignedIn()
     {
-        await Data.CreateUserAsync("two-tabs@e2e.com", "Pass123!");
+        await Data.CreateUserAsync("two-tabs@e2e.com", "Kljuc#2026Stan");
         var browser = NewDevice();
         await SignInAsync(browser, "two-tabs@e2e.com");
 
@@ -166,7 +166,7 @@ public class AuthE2eTests : E2eTestBase
     [Fact]
     public async Task Logout_EndsOnlyThisDevicesSession()
     {
-        await Data.CreateUserAsync("logout-one@e2e.com", "Pass123!");
+        await Data.CreateUserAsync("logout-one@e2e.com", "Kljuc#2026Stan");
         var laptop = NewDevice();
         var phone  = NewDevice();
         await SignInAsync(laptop, "logout-one@e2e.com");
@@ -181,7 +181,7 @@ public class AuthE2eTests : E2eTestBase
     [Fact]
     public async Task LogoutEverywhere_EndsTheSessionsOfAllDevices()
     {
-        await Data.CreateUserAsync("logout-all@e2e.com", "Pass123!");
+        await Data.CreateUserAsync("logout-all@e2e.com", "Kljuc#2026Stan");
         var laptop = NewDevice();
         var phone  = NewDevice();
         await SignInAsync(laptop, "logout-all@e2e.com");

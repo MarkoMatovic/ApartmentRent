@@ -64,7 +64,6 @@ const PrivacyPolicyPage: React.FC = () => (
       <Box component="ul" sx={{ pl: 3 }}>
         <Li><strong>Paddle.com Market Limited (Paddle)</strong> — obrada plaćanja, obračun poreza i izdavanje računa kao Merchant of Record. Podatke koje unosite na Paddle stranici za plaćanje (e-mail, zemlja, podaci kartice) Paddle obrađuje prema sopstvenoj politici privatnosti; podaci kartice nikad ne dospevaju do naše platforme.</Li>
         <Li><strong>Brevo (Sendinblue S.A.S.)</strong> — slanje transakcijskih e-mailova (dobrodošlica, verifikacija, obaveštenja).</Li>
-        <Li><strong>Twilio Inc.</strong> — slanje SMS poruka (za verifikaciju i obaveštenja).</Li>
         <Li><strong>Microsoft Azure</strong> — hosting i infrastruktura (podaci se čuvaju u EU regionu).</Li>
       </Box>
       <P>Ne prodajemo, ne iznajmljujemo i ne razmenjujemo vaše podatke sa trećim stranama u marketinške svrhe.</P>
@@ -77,7 +76,7 @@ const PrivacyPolicyPage: React.FC = () => (
         <Li><strong>Log zapisi:</strong> 14 dana.</Li>
         <Li><strong>E-mail logovi:</strong> 90 dana (bez sadržaja poruka).</Li>
         <Li><strong>Podaci o transakcijama:</strong> 5 godina (zakonska obaveza, Zakon o PDV-u i računovodstvenim propisima RS).</Li>
-        <Li><strong>Poruke između korisnika:</strong> čuvaju se dok korisnik ne obriše nalog ili ne povuče saglasnost za čuvanje istorije chata.</Li>
+        <Li><strong>Poruke između korisnika (i priloženi fajlovi):</strong> automatski se brišu 12 meseci posle poslednje poruke u razgovoru (isto važi za grupne razgovore). Kada obrišete nalog, vaše poruke i prilozi brišu se odmah. Isključivanje opcije „Prikazuj istoriju razgovora” samo sakriva staru istoriju, ne briše je. Poruka koja je prijavljena zbog zloupotrebe čuva se dok se prijava ne razreši.</Li>
       </Box>
     </Section>
 

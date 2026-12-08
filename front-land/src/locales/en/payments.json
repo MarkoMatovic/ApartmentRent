@@ -56,5 +56,10 @@
   "orderReference": "Order reference",
   "errorCode": "Code",
   "btnRetry": "Try Again",
-  "btnHome": "Back to Home"
+  "btnHome": "Back to Home",
+  "checkoutTitle": "Payment",
+  "checkoutPreparing": "Preparing secure payment…",
+  "checkoutError": "Something went wrong during payment. Please try again.",
+  "checkoutUnavailable": "Payment is currently unavailable.",
+  "checkoutClose": "Close"
 }

@@ -117,7 +117,7 @@ public class SemanticSearchE2eTests : E2eTestBase
         var landlord = await Data.CreateUserAsync("sem-edit@test.com");
         var id = await ListingAsync(landlord.UserId, "Stan", "garaža dvorište");
         await RunJobAsync();
-        var client = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, "Landlord");
+        var client = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, "TenantLandlord");
 
         var response = await client.PutAsJsonAsync($"/api/v1/rent/update-apartment/{id}",
             new { description = "velika terasa pogled park" });
@@ -139,7 +139,7 @@ public class SemanticSearchE2eTests : E2eTestBase
         var landlord = await Data.CreateUserAsync("sem-rent@test.com");
         var id = await ListingAsync(landlord.UserId, "Stan", "terasa park");
         await RunJobAsync();
-        var client = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, "Landlord");
+        var client = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, "TenantLandlord");
 
         (await client.PutAsJsonAsync($"/api/v1/rent/update-apartment/{id}", new { rent = 450m }))
             .StatusCode.Should().Be(HttpStatusCode.OK);

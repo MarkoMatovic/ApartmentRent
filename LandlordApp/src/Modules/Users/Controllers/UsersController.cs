@@ -128,18 +128,10 @@ namespace Lander.src.Modules.Users.Controllers
             await _userInterface.ReactivateUserAsync(reactivateUserInputDto);
             return Ok("User reactivated successfully.");
         }
-        [HttpPost(ApiActionsV1.UpdateRoommateStatus, Name = nameof(ApiActionsV1.UpdateRoommateStatus))]
-        [Authorize]
-        public async Task<IActionResult> UpdateRoommateStatus([FromBody] UpdateRoommateStatusInputDto updateRoommateStatusInputDto)
-        {
-            if (!Guid.TryParse(User.FindFirstValue("sub"), out var callerGuid) ||
-                (callerGuid != updateRoommateStatusInputDto.UserGuid && !User.IsInRole("Admin"))) return Forbid();
-            await _userInterface.UpdateRoommateStatusAsync(updateRoommateStatusInputDto);
-            return Ok("Roommate status updated successfully.");
-        }
         [HttpGet(ApiActionsV1.GetUserProfile, Name = nameof(ApiActionsV1.GetUserProfile))]
         [Authorize]
-        public async Task<ActionResult<UserProfileDto>> GetUserProfile([FromRoute] int userId)
+        public async Task<ActionResult<UserProfileDto>> GetUserProfile([FromRoute] int userId,
+            [FromServices] Lander.src.Modules.Communication.Interfaces.IMessageService messages)
         {
             var profile = await _userInterface.GetUserProfileAsync(userId);
             if (profile == null)
@@ -150,6 +142,13 @@ namespace Lander.src.Modules.Users.Controllers
             {
                 if (!User.IsInRole("Admin"))
                 {
+                    // "Profile visibility" off: nobody can look the person up, except someone they already
+                    // talk to. Before, the switch changed nothing and the name stayed readable to anyone
+                    // walking through the user ids.
+                    if (!profile.ProfileVisibility
+                        && (callerId == 0 || !await messages.HaveConversationAsync(callerId, userId)))
+                        return NotFound("User not found");
+
                     // Sanitize PII from other users' profiles
                     profile.Email = string.Empty;
                     profile.PhoneNumber = null;
@@ -158,6 +157,7 @@ namespace Lander.src.Modules.Users.Controllers
                     profile.TokenBalance = 0;
                     profile.AnalyticsConsent = false;
                     profile.ChatHistoryConsent = false;
+                    profile.ChatBackground = null;
                     profile.UserRoleId = null;
                     profile.RoleName = null;
                     profile.CreatedDate = null;
@@ -185,6 +185,23 @@ namespace Lander.src.Modules.Users.Controllers
                 return Forbid();
             var profile = await _userInterface.UpdatePrivacySettingsAsync(userId, privacySettingsDto);
             return Ok(profile);
+        }
+        /// <summary>The caller's own chat background; <c>null</c> goes back to the default.</summary>
+        [HttpPut(ApiActionsV1.UpdateChatBackground, Name = nameof(ApiActionsV1.UpdateChatBackground))]
+        [Authorize]
+        public async Task<IActionResult> UpdateChatBackground([FromBody] ChatBackgroundInputDto dto)
+        {
+            if (!int.TryParse(User.FindFirstValue("userId"), out var callerId))
+                return Unauthorized();
+            try
+            {
+                await _userInterface.UpdateChatBackgroundAsync(callerId, dto.Background);
+            }
+            catch (ArgumentException)
+            {
+                return BadRequest(new { message = "Unknown chat background." });
+            }
+            return NoContent();
         }
         [HttpGet(ApiActionsV1.ExportUserData, Name = nameof(ApiActionsV1.ExportUserData))]
         [Authorize]

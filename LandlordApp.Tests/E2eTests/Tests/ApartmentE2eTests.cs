@@ -23,8 +23,8 @@ public class ApartmentE2eTests : E2eTestBase
     [Fact]
     public async Task CreateApartment_AsLandlord_Returns200WithId()
     {
-        var landlord = await Data.CreateUserAsync("landlord-create@e2e.com", role: "Landlord");
-        var client   = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, "Landlord");
+        var landlord = await Data.CreateUserAsync("landlord-create@e2e.com", role: "TenantLandlord");
+        var client   = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, "TenantLandlord");
 
         var response = await new CreateApartmentEndpoint(client).CallAsync(new
         {
@@ -47,8 +47,8 @@ public class ApartmentE2eTests : E2eTestBase
         Fixture.Factory.MockGeocoding
             .Setup(g => g.GeocodeAsync("Valjevska", "Beograd", null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new GeoPoint(44.804082m, 20.465123m));
-        var landlord = await Data.CreateUserAsync("landlord-geo@e2e.com", role: "Landlord");
-        var client   = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, "Landlord");
+        var landlord = await Data.CreateUserAsync("landlord-geo@e2e.com", role: "TenantLandlord");
+        var client   = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, "TenantLandlord");
 
         var created = await new CreateApartmentEndpoint(client).CallAsync(new
         {
@@ -87,7 +87,7 @@ public class ApartmentE2eTests : E2eTestBase
     [Fact]
     public async Task GetAllApartments_ReturnsSeededApartment()
     {
-        var landlord = await Data.CreateUserAsync("landlord-list@e2e.com", role: "Landlord");
+        var landlord = await Data.CreateUserAsync("landlord-list@e2e.com", role: "TenantLandlord");
         await Data.CreateApartmentAsync(landlord.UserId, title: "Stan za listu", rent: 550m);
 
         var response = await new GetAllApartmentsEndpoint(HttpClient).CallAsync();
@@ -108,7 +108,7 @@ public class ApartmentE2eTests : E2eTestBase
     [Fact]
     public async Task GetAllApartments_FilterByCity_ReturnsOnlyMatchingCity()
     {
-        var landlord = await Data.CreateUserAsync("landlord-city@e2e.com", role: "Landlord");
+        var landlord = await Data.CreateUserAsync("landlord-city@e2e.com", role: "TenantLandlord");
         await Data.CreateApartmentAsync(landlord.UserId, title: "Mostar stan", rent: 400m, city: "Mostar");
 
         var response = await new GetAllApartmentsEndpoint(HttpClient).CallAsync(city: "Mostar");
@@ -128,7 +128,7 @@ public class ApartmentE2eTests : E2eTestBase
     public async Task GetAllApartments_FilterByCityWithSurroundingSpaces_StillMatches()
     {
         // "Beograd " (a trailing space is easy to type) used to return nothing.
-        var landlord = await Data.CreateUserAsync("landlord-city-space@e2e.com", role: "Landlord");
+        var landlord = await Data.CreateUserAsync("landlord-city-space@e2e.com", role: "TenantLandlord");
         await Data.CreateApartmentAsync(landlord.UserId, title: "Beograd stan", rent: 500m, city: "Beograd");
 
         var response = await new GetAllApartmentsEndpoint(HttpClient).CallAsync(city: "  Beograd ");
@@ -143,7 +143,7 @@ public class ApartmentE2eTests : E2eTestBase
     [Fact]
     public async Task GetApartment_ExistingId_Returns200WithDetails()
     {
-        var landlord   = await Data.CreateUserAsync("landlord-get@e2e.com", role: "Landlord");
+        var landlord   = await Data.CreateUserAsync("landlord-get@e2e.com", role: "TenantLandlord");
         var apartment  = await Data.CreateApartmentAsync(landlord.UserId, title: "Detalj stan", rent: 700m);
 
         var response = await new GetApartmentEndpoint(HttpClient)
@@ -165,7 +165,7 @@ public class ApartmentE2eTests : E2eTestBase
     [Fact]
     public async Task GetApartment_Unauthenticated_HidesLandlordEmail()
     {
-        var landlord  = await Data.CreateUserAsync("landlord-email@e2e.com", role: "Landlord");
+        var landlord  = await Data.CreateUserAsync("landlord-email@e2e.com", role: "TenantLandlord");
         var apartment = await Data.CreateApartmentAsync(landlord.UserId);
 
         var response = await new GetApartmentEndpoint(HttpClient)
@@ -183,8 +183,8 @@ public class ApartmentE2eTests : E2eTestBase
     [Fact]
     public async Task UpdateApartment_ByOwner_Returns200WithNewValues()
     {
-        var landlord  = await Data.CreateUserAsync("landlord-upd@e2e.com", role: "Landlord");
-        var client    = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, "Landlord");
+        var landlord  = await Data.CreateUserAsync("landlord-upd@e2e.com", role: "TenantLandlord");
+        var client    = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, "TenantLandlord");
         var apartment = await Data.CreateApartmentAsync(landlord.UserId, title: "Stari naziv");
 
         var response = await new UpdateApartmentEndpoint(client)
@@ -199,10 +199,10 @@ public class ApartmentE2eTests : E2eTestBase
     [Fact]
     public async Task UpdateApartment_ByOtherLandlord_ReturnsForbidOrNotFound()
     {
-        var owner     = await Data.CreateUserAsync("owner@e2e.com", role: "Landlord");
-        var intruder  = await Data.CreateUserAsync("intruder@e2e.com", role: "Landlord");
+        var owner     = await Data.CreateUserAsync("owner@e2e.com", role: "TenantLandlord");
+        var intruder  = await Data.CreateUserAsync("intruder@e2e.com", role: "TenantLandlord");
         var apartment = await Data.CreateApartmentAsync(owner.UserId);
-        var client    = CreateAuthenticatedClient(intruder.UserId, intruder.UserGuid, "Landlord");
+        var client    = CreateAuthenticatedClient(intruder.UserId, intruder.UserGuid, "TenantLandlord");
 
         var response = await new UpdateApartmentEndpoint(client)
             .CallAsync(apartment.ApartmentId, new { Title = "Hakovan" });
@@ -217,7 +217,7 @@ public class ApartmentE2eTests : E2eTestBase
     [Fact]
     public async Task UpdateApartment_WithoutAuth_Returns401()
     {
-        var landlord  = await Data.CreateUserAsync("landlord-upd2@e2e.com", role: "Landlord");
+        var landlord  = await Data.CreateUserAsync("landlord-upd2@e2e.com", role: "TenantLandlord");
         var apartment = await Data.CreateApartmentAsync(landlord.UserId);
 
         var response = await new UpdateApartmentEndpoint(HttpClient)
@@ -231,8 +231,8 @@ public class ApartmentE2eTests : E2eTestBase
     [Fact]
     public async Task DeleteApartment_ByOwner_Returns200AndApartmentGone()
     {
-        var landlord  = await Data.CreateUserAsync("landlord-del@e2e.com", role: "Landlord");
-        var client    = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, "Landlord");
+        var landlord  = await Data.CreateUserAsync("landlord-del@e2e.com", role: "TenantLandlord");
+        var client    = CreateAuthenticatedClient(landlord.UserId, landlord.UserGuid, "TenantLandlord");
         var apartment = await Data.CreateApartmentAsync(landlord.UserId, title: "Stan za brisanje");
 
         var deleteResp = await new DeleteApartmentEndpoint(client).CallAsync(apartment.ApartmentId);
@@ -246,7 +246,7 @@ public class ApartmentE2eTests : E2eTestBase
     [Fact]
     public async Task DeleteApartment_WithoutAuth_Returns401()
     {
-        var landlord  = await Data.CreateUserAsync("landlord-del2@e2e.com", role: "Landlord");
+        var landlord  = await Data.CreateUserAsync("landlord-del2@e2e.com", role: "TenantLandlord");
         var apartment = await Data.CreateApartmentAsync(landlord.UserId);
 
         var response = await new DeleteApartmentEndpoint(HttpClient).CallAsync(apartment.ApartmentId);
@@ -259,12 +259,12 @@ public class ApartmentE2eTests : E2eTestBase
     [Fact]
     public async Task GetMyApartments_ReturnsOnlyOwnApartments()
     {
-        var landlordA = await Data.CreateUserAsync("mine-a@e2e.com", role: "Landlord");
-        var landlordB = await Data.CreateUserAsync("mine-b@e2e.com", role: "Landlord");
+        var landlordA = await Data.CreateUserAsync("mine-a@e2e.com", role: "TenantLandlord");
+        var landlordB = await Data.CreateUserAsync("mine-b@e2e.com", role: "TenantLandlord");
         await Data.CreateApartmentAsync(landlordA.UserId, title: "Moj stan A");
         await Data.CreateApartmentAsync(landlordB.UserId, title: "Tuđi stan B");
 
-        var clientA = CreateAuthenticatedClient(landlordA.UserId, landlordA.UserGuid, "Landlord");
+        var clientA = CreateAuthenticatedClient(landlordA.UserId, landlordA.UserGuid, "TenantLandlord");
         var response = await clientA.GetAsync("/api/v1/rent/get-my-apartments");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
